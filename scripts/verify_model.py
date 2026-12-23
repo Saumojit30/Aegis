@@ -194,9 +194,7 @@ def run_verification(
     )
     print("+" + "-" * 78 + "+")
 
-    print(
-        "  * In-sample numbers on the supplied samples only. With demo data these are"
-    )
+    print("  * In-sample numbers on the supplied samples only. With demo data these are")
     print("    synthetic and overlap bundle training data; not a performance claim.\n")
 
     # 2. Conformal Prediction Coverage Verification
