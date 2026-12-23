@@ -191,6 +191,9 @@ class SimulateRequest(BaseModel):
     t0: str
     meal: MealInput
     degradation: str = "D0"
+    g_t0: Optional[float] = Field(
+        default=None, description="Current glucose at meal onset in mg/dL"
+    )
     scenarios: List[ScenarioModifier] = Field(default_factory=list)
     portion_uncertainty_pct: float = Field(
         default=0.0,

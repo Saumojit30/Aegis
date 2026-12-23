@@ -8,7 +8,7 @@
 
 > [!WARNING]
 > **Status: prototype, not validated, not a medical device.**
-> The demo still runs on a small **synthetic dataset** (see [Data](#data)), and I've now trained and evaluated the models on real CGMacros patients held out by patient (see [Evaluation status](#evaluation-status)). Those first results come from 6 test patients, so I report them with wide intervals and treat them as a starting point, not validation. Nothing here is medical advice or suitable for treatment decisions, and the insulin simulation is an unvalidated modelling assumption, not a dosing tool.
+> The dashboard shows live predictions from the model I trained on real CGMacros patients (see [Evaluation status](#evaluation-status)), for synthetic demo patient profiles — no real participant data is served. The small synthetic dataset in `data/demo/` still exists so the pipeline and tests run offline. Those first results come from 6 test patients, so I report them with wide intervals and treat them as a starting point, not validation. Nothing here is medical advice or suitable for treatment decisions, and the insulin simulation is an unvalidated modelling assumption, not a dosing tool.
 
 ## The idea
 
@@ -42,8 +42,8 @@ flowchart LR
 | Conformal interval machinery + degradation scenarios D0–D7 | Implemented (`aegis/uncertainty/`, `aegis/degradation/`); calibrated on disjoint CGMacros patients, coverage reported with width |
 | Insulin pharmacokinetics (bolus/basal, IOB) | Assumption-driven simulation only; **no insulin data in training, not validated** |
 | FastAPI backend + inference service, typed contracts, replay over WebSocket, SQLite/Postgres models | Implemented (`services/`); no authentication yet — do not expose publicly with real data |
-| Dashboard (Next.js + static page) | **Illustrative demo UI**: the displayed trajectory is a fixed example curve and what-if is computed in the browser; it is not yet wired to live model inference |
-| Tests | 108 test functions across 19 modules; CI runs ruff + pytest on Python 3.11/3.12 |
+| Dashboard (Next.js) | Wired to the live API: curves, intervals, reliability, and what-if results come from `/predict` and `/simulate`; if the API is unreachable the page says so instead of showing an example curve. The hosted page shows that unreachable state until I pick an API host |
+| Tests | 113 test functions across 19 modules; CI runs ruff + pytest on Python 3.11/3.12 |
 | Real-data training/evaluation | Done on CGMacros (27 train / 6 validation / 6 calibration / 6 test patients); results below |
 
 ## Data
@@ -86,12 +86,17 @@ git clone https://github.com/Saumojit30/Aegis.git
 cd Aegis
 python -m pip install -e ".[dev]"
 
-# Build processed samples from the synthetic demo data
+# Build processed samples from the synthetic demo data (seeds demo patients)
 python scripts/run_pipeline.py
 
-# Run the demo server (API + illustrative dashboard)
-python scripts/run_demo.py --no-browser
-# Dashboard: http://localhost:8080/dashboard   API docs: http://localhost:8080/docs
+# Ingest CGMacros and export the serving bundle (the model my results describe).
+# The bundle is gitignored: trained weights stay out of git.
+python scripts/ingest_cgmacros.py
+python scripts/export_cgmacros_bundle.py
+
+# Start the API, then the dashboard in a second terminal
+python scripts/run_demo.py --no-browser        # API: http://localhost:8000/docs
+cd services/frontend && npm install && npm run dev   # http://localhost:3000
 ```
 
 Run the tests:
@@ -107,7 +112,7 @@ Docker (backend on `:8000`, inference service on `:8001`; no frontend container)
 docker compose up --build
 ```
 
-Note: if the model bundle in `artifacts/bundle/` is missing, the backend falls back to a mock inference provider; `GET /health` reports which provider is active. The bundled model was trained on the synthetic demo data.
+Note: the backend serves `artifacts/bundle-cgmacros/` when it exists. Without it, the committed synthetic-demo bundle in `artifacts/bundle/` serves instead, and if no bundle loads at all the mock provider answers — never silently: `GET /health` reports the active provider, whether mock fallback is on, and what the served model was trained on, and the dashboard footer shows the same provenance. Set `AEGIS_BUNDLE_DIR` to choose a bundle explicitly; the frontend reads the API address from `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000`).
 
 ## API sketch
 
@@ -137,11 +142,12 @@ The response contains the 36-step trajectory (5–180 min), interval band, peak/
 aegis/            Core library: data, features, models, personalisation,
                   uncertainty, degradation, evaluation, training
 services/         FastAPI backend, inference service, shared contracts,
-                  Next.js dashboard (illustrative), static dashboard page
+                  Next.js dashboard wired to the live API
 scripts/          Demo data generation, pipeline, demo runner, model audit CLI
 configs/          YAML configuration and the current uncertainty table
 data/demo/        Synthetic demo fixtures (not patient data)
-artifacts/bundle/ Model bundle trained on the synthetic demo data
+artifacts/bundle/ Committed model bundle trained on the synthetic demo data
+                  (the CGMacros serving bundle is exported locally, gitignored)
 tests/            Unit and integration tests
 docs/             Design blueprint and roadmap (some metrics there are legacy)
 reports/          CGMacros audit, generated result tables, results JSON
@@ -160,7 +166,7 @@ openspec/         Spec-driven change proposals and archived changes
 
 1. ~~Real CGMacros ingestion~~ Done Dec 2026 — see the audit report.
 2. ~~Honest evaluation per the protocol above~~ Done Dec 2026 — first results above; next is a larger/repeated evaluation design before drawing conclusions.
-3. Wire the dashboard to live inference; remove the duplicate static UI; label every displayed curve with its source.
+3. ~~Wire the dashboard to live inference~~ Done Dec 2026 — live `/predict`/`/simulate`, honest unreachable state, duplicate static UI retired. Next: pick an API host so the public page shows live curves too.
 4. Auth, rate limits, and a measured latency benchmark before any deployment claim.
 
 ## References

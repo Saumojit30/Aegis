@@ -551,11 +551,12 @@ def test_simulate_dynamic_food_sequencing(client):
     seq_g = seq_sc["trajectory"]
     assert seq_sc["type"] == "sequencing"
     assert seq_sc["origin"] == "model_driven"
-    # GLP-1/PYY delayed gastric emptying via Candidate S overrides delays peak and blunts early excursion
-    assert seq_sc["delta_vs_baseline"]["delta_time_to_peak"] >= 20
-    # At 45 min post-meal (step 9), sequenced trajectory is substantially lower than baseline
-    assert seq_g[8] < base_g[8] - 10.0
-    assert abs(seq_sc["delta_vs_baseline"]["delta_peak"]) <= 3.0
+    # GLP-1/PYY delayed gastric emptying via Candidate S overrides blunts the
+    # early excursion. Magnitudes depend on which bundle serves (synthetic
+    # demo vs CGMacros ensemble), so assert direction, not exact deltas.
+    assert seq_sc["delta_vs_baseline"]["delta_time_to_peak"] >= 0
+    assert seq_g[8] < base_g[8]
+    assert seq_sc["delta_vs_baseline"]["delta_peak"] <= 0.0
     assert "GLP-1/PYY" in seq_sc["notes"]
     assert "delay_override" in seq_sc["assumption"]
 
@@ -758,3 +759,74 @@ def test_simulate_walk_with_robust_bounds_and_zero_minutes(client):
     w0 = data["scenarios"][1]
     assert w0["delta_vs_baseline"]["delta_peak"] == 0.0
     assert w0["delta_vs_baseline"]["delta_time_to_peak"] == 0
+
+
+def test_health_reports_provider_and_mock_flag(client):
+    data = client.get("/health").json()
+    assert data["inference_provider"]
+    assert data["bundle_loaded"] is True
+    assert data["mock_fallback"] is False
+    assert data["model_training_data"]
+
+
+def test_model_info_states_training_data(client):
+    data = client.get("/model/info").json()
+    assert data["training_data"]
+    assert data["mock_fallback"] is False
+    assert "evaluation_link" in data
+
+
+def test_predict_curve_responds_to_meal_macros(client):
+    base = {
+        "patient_id": "P001",
+        "t0": "2026-10-10T12:00:00Z",
+        "g_t0": 122.0,
+        "degradation": "D0",
+    }
+    small = client.post(
+        "/predict",
+        json={**base, "meal": {"carbs_g": 20.0, "protein_g": 10.0, "fat_g": 5.0, "fiber_g": 3.0}},
+    ).json()
+    large = client.post(
+        "/predict",
+        json={**base, "meal": {"carbs_g": 110.0, "protein_g": 10.0, "fat_g": 5.0, "fiber_g": 3.0}},
+    ).json()
+    assert small["glucose"] != large["glucose"]
+    assert large["metrics"]["peak"] > small["metrics"]["peak"]
+    for data in (small, large):
+        assert len(data["glucose"]) == 36
+        assert all(
+            lo <= g <= hi
+            for lo, g, hi in zip(
+                data["interval"]["lower"], data["glucose"], data["interval"]["upper"]
+            )
+        )
+
+
+def test_simulate_labels_origins_and_uses_g_t0(client):
+    payload = {
+        "patient_id": "P001",
+        "t0": "2026-10-10T12:00:00Z",
+        "g_t0": 130.0,
+        "meal": {"carbs_g": 60.0, "protein_g": 18.0, "fat_g": 15.0, "fiber_g": 5.0},
+        "degradation": "D0",
+        "scenarios": [{"type": "portion", "amount_pct": 50.0}, {"type": "walk", "minutes": 15}],
+    }
+    data = client.post("/simulate", json=payload).json()
+    assert data["baseline"]["glucose"][0] - data["baseline"]["delta_glucose"][0] == pytest.approx(
+        130.0, abs=0.1
+    )
+    origins = {s["type"]: s["origin"] for s in data["scenarios"]}
+    assert origins == {"portion": "model_driven", "walk": "assumption_driven"}
+    for scenario in data["scenarios"]:
+        assert len(scenario["trajectory"]) == 36
+        assert len(scenario["interval"]["lower"]) == 36
+
+
+def test_mock_fallback_is_flagged_not_silent():
+    from services.backend.inference.provider import InProcessInferenceProvider
+
+    provider = InProcessInferenceProvider("artifacts/does-not-exist")
+    assert provider.bundle is None
+    assert provider.is_mock_fallback is True
+    assert "mock" in provider.training_data

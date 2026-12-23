@@ -77,11 +77,25 @@ class InProcessInferenceProvider(InferenceProvider):
                 self.bundle = load_aegis_bundle(self.bundle_dir)
                 logger.info(f"Loaded AegisBundle from {self.bundle_dir}")
             except Exception as e:
-                logger.warning(f"Could not load AegisBundle from {self.bundle_dir}: {e}")
+                logger.error(f"Could not load AegisBundle from {self.bundle_dir}: {e}")
+        else:
+            logger.error(
+                "Bundle directory %s not found. Predictions will use the MOCK "
+                "provider and are flagged as such in /health and every response. "
+                "Export the real bundle with scripts/export_cgmacros_bundle.py.",
+                self.bundle_dir,
+            )
 
-        # Pre-load samples to compute chronological residuals for few-shot adaptation
+        # Chronological residuals for few-shot adaptation only make sense for
+        # the synthetic demo bundle (demo patients, demo meals). With the
+        # CGMacros bundle the demo patients are unseen profiles, so they get
+        # the similarity prior (K=0) instead of residuals from invented meals.
         samples_path = Path("data/processed/samples.json")
-        if not samples_path.exists():
+        if self.bundle is not None and "cgmacros" in str(
+            self.bundle.metadata.get("dataset_version", "")
+        ):
+            samples_path = Path("data/processed/no-adaptation-samples.json")
+        elif not samples_path.exists():
             samples_path = Path("data/demo/samples.json")
         if samples_path.exists():
             try:
@@ -129,6 +143,19 @@ class InProcessInferenceProvider(InferenceProvider):
                             pass
         return residuals
 
+    @property
+    def is_mock_fallback(self) -> bool:
+        return self.bundle is None
+
+    @property
+    def training_data(self) -> str:
+        if self.bundle is None:
+            return "none — mock provider, no model loaded"
+        meta = self.bundle.metadata
+        if meta.get("training_data"):
+            return str(meta["training_data"])
+        return "synthetic demo data (artifacts/bundle, invented patients)"
+
     async def predict(
         self,
         req: PredictRequest,
@@ -137,7 +164,9 @@ class InProcessInferenceProvider(InferenceProvider):
         phi_override: Optional[float] = None,
     ) -> PredictResponse:
         if self.bundle is None:
-            # Fallback to mock if bundle unavailable
+            # Never silent: mock output is labelled MockProvider in the
+            # response and flagged in /health and /model/info.
+            logger.error("Serving MOCK prediction: no model bundle loaded")
             return await MockInferenceProvider().predict(req)
 
         # 1. Prepare meal features from request
@@ -464,6 +493,7 @@ class InProcessInferenceProvider(InferenceProvider):
             t0=req.t0,
             meal=req.meal,
             degradation=req.degradation,
+            g_t0=req.g_t0,
             portion_uncertainty_pct=req.portion_uncertainty_pct,
         )
         baseline = await self.predict(baseline_pred_req)
@@ -1017,7 +1047,7 @@ class MockInferenceProvider(InferenceProvider):
             t0=req.t0,
             meal=req.meal,
             degradation=req.degradation,
-            g_t0=req.meal.carbs_g if req.meal.carbs_g > 40.0 else 120.0,
+            g_t0=req.g_t0,
             portion_uncertainty_pct=req.portion_uncertainty_pct,
         )
         baseline = await self.predict(base_req)

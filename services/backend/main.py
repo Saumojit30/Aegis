@@ -11,7 +11,6 @@ import numpy as np
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -53,8 +52,18 @@ def create_inference_provider() -> InferenceProvider:
         logger.info("Using MockInferenceProvider")
         return MockInferenceProvider()
     else:
-        logger.info("Using InProcessInferenceProvider (Candidate S bundle)")
-        return InProcessInferenceProvider("artifacts/bundle")
+        bundle_dir = os.getenv("AEGIS_BUNDLE_DIR")
+        if not bundle_dir:
+            # Prefer the CGMacros serving bundle when it has been exported;
+            # the committed synthetic-demo bundle is the fallback and is
+            # labelled as synthetic in /health and /model/info.
+            bundle_dir = (
+                "artifacts/bundle-cgmacros"
+                if Path("artifacts/bundle-cgmacros/metadata.json").exists()
+                else "artifacts/bundle"
+            )
+        logger.info(f"Using InProcessInferenceProvider with bundle {bundle_dir}")
+        return InProcessInferenceProvider(bundle_dir)
 
 
 inference_provider = create_inference_provider()
@@ -85,10 +94,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-static_dir = Path(__file__).parent / "static"
-if static_dir.exists():
-    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
-
 
 @app.get("/", include_in_schema=False)
 @app.get("/dashboard", include_in_schema=False)
@@ -105,10 +110,19 @@ def serve_dashboard():
 @app.get("/health")
 def health_endpoint(db: Session = Depends(get_db)):
     patient_count = db.query(PatientModel).count()
+    mock_fallback = bool(getattr(inference_provider, "is_mock_fallback", False)) or isinstance(
+        inference_provider, MockInferenceProvider
+    )
     return {
-        "status": "healthy",
+        "status": "degraded" if mock_fallback else "healthy",
         "service": "aegis-backend",
         "inference_mode": inference_provider.__class__.__name__,
+        "inference_provider": inference_provider.__class__.__name__,
+        "bundle_loaded": not mock_fallback,
+        "mock_fallback": mock_fallback,
+        "model_training_data": getattr(
+            inference_provider, "training_data", "external inference service"
+        ),
         "database_patients": patient_count,
         "disclaimer": CLINICAL_DISCLAIMER,
     }
@@ -116,18 +130,36 @@ def health_endpoint(db: Session = Depends(get_db)):
 
 @app.get("/model/info")
 def model_info_endpoint():
-    info = {
-        "model_architecture": "StructuredMealForecasterS",
-        "version": "1.0.0",
-        "dataset_version": "v1.0.0-c0425ca91dfa9819",
-        "feature_version": "v1.0-deep",
-        "lineage": "CGMacros + Synthetic Clinical EHR (Decision D14)",
-        "intended_use": "Clinician postprandial glycemic trajectory replay and what-if dietary simulation.",
-        "limitations": "Research prototype; not intended for insulin dose titrations or autonomous medical decisions.",
-        "disclaimer": CLINICAL_DISCLAIMER,
-    }
-    if hasattr(inference_provider, "bundle") and inference_provider.bundle:
-        info.update(inference_provider.bundle.metadata)
+    bundle = getattr(inference_provider, "bundle", None)
+    if bundle is None:
+        return {
+            "model_architecture": "none — mock provider, no model loaded",
+            "mock_fallback": True,
+            "training_data": "none",
+            "limitations": "Research prototype; not for treatment decisions.",
+            "disclaimer": CLINICAL_DISCLAIMER,
+        }
+    info = dict(bundle.metadata)
+    info.setdefault(
+        "training_data",
+        "synthetic demo data (artifacts/bundle, invented patients) — "
+        "export the CGMacros bundle with scripts/export_cgmacros_bundle.py",
+    )
+    info.setdefault("training_split", "synthetic demo set")
+    info.setdefault(
+        "evaluation_link",
+        "https://github.com/Saumojit30/Aegis/blob/main/reports/results_cgmacros.json",
+    )
+    info["mock_fallback"] = False
+    info["intended_use"] = (
+        "Research demo of postprandial glucose trajectory forecasting and "
+        "labelled what-if simulation on synthetic demo patient profiles."
+    )
+    info["limitations"] = (
+        "Research prototype evaluated on 6 held-out CGMacros patients; "
+        "not validated, not for treatment decisions."
+    )
+    info["disclaimer"] = CLINICAL_DISCLAIMER
     return info
 
 

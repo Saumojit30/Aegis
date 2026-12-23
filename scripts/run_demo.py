@@ -1,9 +1,17 @@
-"""One-command offline clinician demo runner for Aegis digital twin platform."""
+"""Run the Aegis backend API for the dashboard demo.
+
+The dashboard itself is the Next.js app in services/frontend/ (npm run dev,
+http://localhost:3000); this runner starts the API it calls. If the CGMacros
+serving bundle has been exported it is used; otherwise the committed
+synthetic-demo bundle serves and /health says so. Nothing here falls back
+to mock predictions silently: /health reports the active provider.
+"""
 
 from __future__ import annotations
 
+import argparse
 import logging
-import webbrowser
+import os
 from pathlib import Path
 
 import uvicorn
@@ -15,64 +23,43 @@ logger = logging.getLogger("aegis.demo")
 
 
 def main() -> None:
-    logger.info("=" * 70)
-    logger.info("   AEGIS: TYPE 2 DIABETES DIGITAL TWIN RESEARCH PROTOTYPE")
-    logger.info("   Postprandial 180-min Trajectory Forecast & Replay Platform")
-    logger.info("=" * 70)
-
-    # 1. Check bundle artifacts
-    bundle_dir = Path("artifacts/bundle")
-    if not bundle_dir.exists() or not (bundle_dir / "model.pt").exists():
-        logger.warning(
-            "Artifact bundle not found in artifacts/bundle/. Model will run in fallback mock mode."
-        )
-    else:
-        logger.info(f"Verified Candidate S model artifact bundle at {bundle_dir.resolve()}")
-
-    # 2. Initialize and seed DB
-    logger.info("Initializing relational database and seeding demo patient twins...")
-    init_db()
-    seed_database_if_empty()
-
-    import argparse
-    import os
-
-    parser = argparse.ArgumentParser(description="Aegis Digital Twin Offline Clinician Demo")
+    parser = argparse.ArgumentParser(description="Aegis backend API for the dashboard demo")
     parser.add_argument(
         "--port",
         "-p",
         type=int,
-        default=int(os.environ.get("AEGIS_PORT", os.environ.get("PORT", "8080"))),
-        help="Port to bind the demo server to (default: 8080 or AEGIS_PORT)",
+        default=int(os.environ.get("AEGIS_PORT", os.environ.get("PORT", "8000"))),
+        help="Port to bind the API server to (default: 8000 or AEGIS_PORT)",
     )
-    parser.add_argument(
-        "--host",
-        type=str,
-        default="0.0.0.0",
-        help="Host address to bind to (default: 0.0.0.0)",
-    )
+    parser.add_argument("--host", type=str, default="0.0.0.0", help="Host address to bind to")
     parser.add_argument(
         "--no-browser",
         action="store_true",
-        help="Do not auto-open the browser dashboard",
+        help="Accepted for compatibility; the API runner opens no browser",
     )
     args, _ = parser.parse_known_args()
 
-    port = args.port
-    host = args.host
+    cgmacros_bundle = Path("artifacts/bundle-cgmacros")
+    if (cgmacros_bundle / "metadata.json").exists():
+        os.environ.setdefault("AEGIS_BUNDLE_DIR", str(cgmacros_bundle))
+        logger.info("Serving the CGMacros train-split bundle from %s", cgmacros_bundle)
+    else:
+        logger.warning(
+            "No CGMacros bundle found. Run scripts/ingest_cgmacros.py then "
+            "scripts/export_cgmacros_bundle.py for the real-data model; until "
+            "then the synthetic-demo bundle serves and /health labels it."
+        )
 
-    # 3. Open browser dashboard
-    dash_url = f"http://localhost:{port}/dashboard"
-    logger.info(f"Starting server on http://{host}:{port} (Clinician Dashboard: {dash_url})")
+    logger.info("Initializing database and seeding synthetic demo patient profiles...")
+    init_db()
+    seed_database_if_empty()
 
-    if not args.no_browser:
-        try:
-            webbrowser.open(dash_url)
-        except Exception:
-            pass
-
-    # 4. Start uvicorn
-    uvicorn.run("services.backend.main:app", host=host, port=port, reload=False)
+    logger.info(
+        "API on http://%s:%d (docs at /docs). Dashboard: cd services/frontend && npm run dev",
+        args.host,
+        args.port,
+    )
+    uvicorn.run("services.backend.main:app", host=args.host, port=args.port, reload=False)
 
 
 if __name__ == "__main__":

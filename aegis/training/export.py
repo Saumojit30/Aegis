@@ -1,10 +1,23 @@
-"""Production model artifact bundler and clean offline loading interface."""
+"""Model artifact bundler and clean offline loading interface.
+
+Two bundles exist: the committed synthetic-demo bundle in
+``artifacts/bundle/`` and the CGMacros serving bundle I export locally to
+``artifacts/bundle-cgmacros/`` (gitignored — trained weights stay out of
+git until the licence gate says otherwise). The CGMacros bundle is the
+same 3-seed Candidate S ensemble my reported evaluation numbers describe:
+trained on the 27-patient train split, early-stopped on validation,
+personalisation basis from train patients, conformal quantiles from the
+6 calibration patients.
+"""
 
 from __future__ import annotations
 
 import json
 import logging
+import random
+from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
@@ -12,7 +25,7 @@ import numpy as np
 import torch
 
 from aegis.common.tracking import get_git_commit
-from aegis.degradation.scenarios import DegradationScenario, apply_degradation
+from aegis.degradation.scenarios import ALL_SCENARIOS, DegradationScenario, apply_degradation
 from aegis.models.dataset import MealForecastingDataset, collate_meal_batch
 from aegis.models.meal_head import StructuredMealForecasterS
 from aegis.personalisation.adapt import adapt_prediction_with_prior
@@ -38,6 +51,7 @@ class AegisBundle:
     reference_static_profiles: Dict[str, np.ndarray]
     reference_alphas: Dict[str, np.ndarray]
     metadata: Dict[str, Any]
+    models: Optional[List[StructuredMealForecasterS]] = None
 
     def predict(
         self,
@@ -87,21 +101,29 @@ class AegisBundle:
             seq_t, anchor_t, meal_t, static_t, scenario=scenario, seed=seed
         )
 
-        # 2. Forward pass through Candidate S with optional kinetic overrides
-        self.model.eval()
-        with torch.no_grad():
-            point_delta, _, traj_kinetic = self.model(
-                d_seq,
-                d_static,
-                d_meal,
-                d_anchor,
-                tau_fast_override=tau_fast_override,
-                delay_override=delay_override,
-                phi_override=phi_override,
-                return_components=True,
-            )
-            point_delta_np = point_delta.squeeze(0).cpu().numpy()
-            traj_kinetic_np = traj_kinetic.squeeze(0).cpu().numpy()
+        # 2. Forward pass through Candidate S with optional kinetic overrides.
+        # The CGMacros serving bundle is the 3-seed ensemble from the
+        # evaluation run, so predictions average across seeds exactly like
+        # the reported numbers did.
+        ensemble = self.models or [self.model]
+        point_deltas, traj_kinetics = [], []
+        for member in ensemble:
+            member.eval()
+            with torch.no_grad():
+                point_delta, _, traj_kinetic = member(
+                    d_seq,
+                    d_static,
+                    d_meal,
+                    d_anchor,
+                    tau_fast_override=tau_fast_override,
+                    delay_override=delay_override,
+                    phi_override=phi_override,
+                    return_components=True,
+                )
+            point_deltas.append(point_delta.squeeze(0).cpu().numpy())
+            traj_kinetics.append(traj_kinetic.squeeze(0).cpu().numpy())
+        point_delta_np = np.mean(point_deltas, axis=0)
+        traj_kinetic_np = np.mean(traj_kinetics, axis=0)
 
         # 3. Few-shot adaptation
         static_np = static_t.squeeze(0).cpu().numpy()
@@ -292,9 +314,22 @@ def load_aegis_bundle(bundle_dir: Union[str, Path] = "artifacts/bundle") -> Aegi
     """Loads complete runtime forecasting bundle."""
     b_dir = Path(bundle_dir)
 
-    model = StructuredMealForecasterS(dropout=0.2)
-    model.load_state_dict(torch.load(b_dir / "model.pt", weights_only=True))
-    model.eval()
+    with open(b_dir / "metadata.json", "r", encoding="utf-8") as f:
+        metadata = json.load(f)
+
+    seeds = metadata.get("seeds") or []
+    ensemble: List[StructuredMealForecasterS] = []
+    for seed in seeds:
+        member = StructuredMealForecasterS(dropout=0.2)
+        member.load_state_dict(torch.load(b_dir / f"model_seed{seed}.pt", weights_only=True))
+        member.eval()
+        ensemble.append(member)
+    if ensemble:
+        model = ensemble[0]
+    else:
+        model = StructuredMealForecasterS(dropout=0.2)
+        model.load_state_dict(torch.load(b_dir / "model.pt", weights_only=True))
+        model.eval()
 
     with open(b_dir / "pca_basis.json", "r", encoding="utf-8") as f:
         pca_dict = json.load(f)
@@ -312,17 +347,216 @@ def load_aegis_bundle(bundle_dir: Union[str, Path] = "artifacts/bundle") -> Aegi
 
     cal_table = ConformalCalibrationTable.load(b_dir / "uncertainty_table.json")
 
-    with open(b_dir / "metadata.json", "r", encoding="utf-8") as f:
-        metadata = json.load(f)
-
     return AegisBundle(
         model=model,
         basis=basis,
+        models=ensemble or None,
         calibration_table=cal_table,
         reference_static_profiles=ref_static,
         reference_alphas=ref_alphas,
         metadata=metadata,
     )
+
+
+CGMACROS_SEEDS = [42, 43, 44]
+CGMACROS_DATA_CHECKSUM = "05c8b0e6f1a2757050aced55ce4bf6ab2ac9b30f2fd8ca193056812d9c621d4d"
+
+
+def _ensemble_delta(models: List[StructuredMealForecasterS], samples: List[Dict[str, Any]]):
+    """Seed-averaged delta predictions [N, 36], mirroring the evaluation run."""
+    if not samples:
+        return np.zeros((0, 36), dtype=np.float32)
+    seq = torch.tensor(np.array([s["seq"] for s in samples]), dtype=torch.float32)
+    static = torch.tensor(np.array([s["static"] for s in samples]), dtype=torch.float32)
+    meal = torch.tensor(np.array([s["meal"] for s in samples]), dtype=torch.float32)
+    anchor = torch.tensor(np.array([s["anchor"] for s in samples]), dtype=torch.float32)
+    preds = []
+    for model in models:
+        model.eval()
+        chunks = []
+        with torch.no_grad():
+            for start in range(0, len(samples), 256):
+                out = model(
+                    seq[start : start + 256],
+                    static[start : start + 256],
+                    meal[start : start + 256],
+                    anchor[start : start + 256],
+                )
+                chunks.append((out[0] if isinstance(out, tuple) else out).numpy())
+        preds.append(np.concatenate(chunks, axis=0))
+    return np.mean(preds, axis=0).astype(np.float32)
+
+
+def export_cgmacros_bundle(
+    samples_path: Path | str = "data/processed/samples_cgmacros.json",
+    splits_path: Path | str = "configs/cgmacros_splits.json",
+    output_dir: Path | str = "artifacts/bundle-cgmacros",
+    seeds: Optional[List[int]] = None,
+) -> Path:
+    """Train the serving bundle exactly as the evaluation run did.
+
+    Same protocol as scripts/evaluate_cgmacros.py: macro-outlier filter,
+    train split only for fitting, validation for early stopping, basis and
+    similarity references from train patients, conformal quantiles per
+    degradation scenario from calibration patients. Test patients are not
+    touched. The output directory is gitignored: no trained weights and no
+    per-participant reference profiles go into git.
+    """
+    from aegis.evaluation.cgmacros import filter_macro_outliers, load_splits, samples_for_split
+    from aegis.uncertainty.conformal import fit_conformal_quantiles
+
+    seeds = seeds or CGMACROS_SEEDS
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    split_data = load_splits(splits_path)  # raises on any patient overlap
+    with open(samples_path, encoding="utf-8") as f:
+        all_samples = json.load(f)
+    samples, outlier_report = filter_macro_outliers(all_samples)
+    train_s = samples_for_split(samples, split_data, "train")
+    val_s = samples_for_split(samples, split_data, "validation")
+    cal_s = samples_for_split(samples, split_data, "calibration")
+    logger.info(
+        "CGMacros bundle: train/val/cal meals %d/%d/%d (%d outliers excluded)",
+        len(train_s),
+        len(val_s),
+        len(cal_s),
+        outlier_report["excluded_total"],
+    )
+
+    models: List[StructuredMealForecasterS] = []
+    histories = []
+    for seed in seeds:
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
+        model = StructuredMealForecasterS(dropout=0.2)
+        model, history = train_model(
+            model, train_s, val_s, batch_size=16, max_epochs=50, lr=0.001, patience=10
+        )
+        model.eval()
+        torch.save(model.state_dict(), out / f"model_seed{seed}.pt")
+        models.append(model)
+        histories.append(
+            {
+                "seed": seed,
+                "epochs_run": len(history["val_loss"]),
+                "best_val_loss": round(float(min(history["val_loss"])), 4),
+            }
+        )
+        logger.info("Seed %d done: %s", seed, histories[-1])
+
+    # Personalisation basis + similarity references: train patients only.
+    train_pred = _ensemble_delta(models, train_s)
+    train_residuals = np.array([s["target_deltas"] for s in train_s], dtype=np.float32) - train_pred
+    basis = ResidualBasis(n_components=3).fit(train_residuals)
+    with open(out / "pca_basis.json", "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "n_components": basis.n_components,
+                "mean": basis.mean_residual.tolist(),
+                "basis_matrix": basis.basis_matrix.tolist(),
+            },
+            f,
+            indent=2,
+        )
+    ref_static: Dict[str, np.ndarray] = {}
+    ref_residuals: Dict[str, List[np.ndarray]] = defaultdict(list)
+    for sample, residual in zip(train_s, train_residuals):
+        ref_static[sample["patient_id"]] = np.asarray(sample["static"], dtype=np.float32)
+        ref_residuals[sample["patient_id"]].append(residual)
+    ref_alphas = {
+        pid: np.mean([basis.transform(r) for r in residuals], axis=0)
+        for pid, residuals in ref_residuals.items()
+    }
+    with open(out / "similarity_priors.json", "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "static_profiles": {pid: v.tolist() for pid, v in ref_static.items()},
+                "alphas": {pid: v.tolist() for pid, v in ref_alphas.items()},
+            },
+            f,
+            indent=2,
+        )
+
+    # Conformal quantiles per scenario from calibration patients only,
+    # transformed the same way the evaluation run did (D6 cold-start prior,
+    # D7 physiological clamp).
+    cal_true = np.array([s["target_deltas"] for s in cal_s], dtype=np.float32)
+
+    def calibration_preds(scenario: DegradationScenario) -> np.ndarray:
+        seq = np.array([s["seq"] for s in cal_s], dtype=np.float32)
+        static = np.array([s["static"] for s in cal_s], dtype=np.float32)
+        meal = np.array([s["meal"] for s in cal_s], dtype=np.float32)
+        anchor = np.array([s["anchor"] for s in cal_s], dtype=np.float32)
+        d_seq, d_anchor, d_meal, d_static, _ = apply_degradation(
+            seq, anchor, meal, static, scenario=scenario, seed=42
+        )
+        degraded = [
+            dict(s, seq=d_seq[i], static=d_static[i], meal=d_meal[i], anchor=d_anchor[i])
+            for i, s in enumerate(cal_s)
+        ]
+        preds = _ensemble_delta(models, degraded)
+        if scenario == DegradationScenario.D6:
+            adapted = np.zeros_like(preds)
+            for i, sample in enumerate(cal_s):
+                prior, _ = compute_patient_similarity_prior(
+                    sample["patient_id"],
+                    np.asarray(sample["static"], dtype=np.float32),
+                    ref_static,
+                    ref_alphas,
+                )
+                adapted[i] = adapt_prediction_with_prior(
+                    preds[i], basis, past_residuals=[], prior_alpha=prior
+                )
+            preds = adapted
+        if scenario == DegradationScenario.D7:
+            g_t0 = np.array([s["g_t0"] for s in cal_s], dtype=np.float32)[:, None]
+            preds = np.clip(g_t0 + preds, 40.0, 400.0) - g_t0
+        return preds
+
+    scenarios: Dict[str, Dict[str, List[float]]] = {}
+    for scenario in ALL_SCENARIOS:
+        preds = calibration_preds(scenario)
+        scenarios[scenario.value] = {
+            "90%": [float(q) for q in fit_conformal_quantiles(cal_true, preds, alpha=0.10)],
+            "80%": [float(q) for q in fit_conformal_quantiles(cal_true, preds, alpha=0.20)],
+        }
+    ConformalCalibrationTable(
+        alpha_levels=[0.10, 0.20],
+        n_calibration_samples=len(cal_s),
+        scenarios=scenarios,
+        inflation_multipliers={s.value: 1.0 for s in ALL_SCENARIOS},
+    ).save(out / "uncertainty_table.json")
+
+    metadata = {
+        "model_architecture": "StructuredMealForecasterS (Candidate S, 3-seed ensemble)",
+        "dataset_version": "cgmacros-1.0.0",
+        "training_data": (
+            "CGMacros (PhysioNet, CC BY-NC-SA 4.0) train split: "
+            f"{len(split_data['splits']['train'])} patients, {len(train_s)} isolated meals; "
+            "early stopping on validation, conformal quantiles from calibration split"
+        ),
+        "training_split": "train (27 patients) from configs/cgmacros_splits.json",
+        "split_counts": {name: len(pids) for name, pids in split_data["splits"].items()},
+        "seeds": seeds,
+        "training_histories": histories,
+        "data_archive_sha256": CGMACROS_DATA_CHECKSUM,
+        "evaluation_results": "reports/results_cgmacros.json",
+        "evaluation_link": (
+            "https://github.com/Saumojit30/Aegis/blob/main/reports/results_cgmacros.json"
+        ),
+        "git_commit": get_git_commit(),
+        "exported": str(date.today()),
+        "input_schema": {"sequence": [12, 6], "anchor": [4], "meal": [16], "static": [8]},
+        "output_horizon_steps": 36,
+        "personalisation_basis_dim": 3,
+        "is_calibrated": True,
+    }
+    with open(out / "metadata.json", "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+    logger.info("Exported CGMacros serving bundle to %s", out)
+    return out
 
 
 if __name__ == "__main__":

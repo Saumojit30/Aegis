@@ -81,3 +81,11 @@ node_modules/
 
 # Graphify knowledge graph output (regenerable)
 graphify-out/
+
+# CGMacros serving bundle (trained weights + reference profiles, regenerable)
+artifacts/bundle-cgmacros/
+
+# Frontend source lib (not Python build output)
+!services/frontend/src/lib/
+!services/frontend/src/lib/**
+services/frontend/next-env.d.ts

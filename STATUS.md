@@ -5,10 +5,11 @@ Last updated: 2026-12-23
 ## Current state
 
 Research prototype. The architecture and code are built, CGMacros is
-ingested, and I've run the first training/evaluation on real held-out
-patients (results in `reports/results_cgmacros.json`). The demo still
-runs on the synthetic dataset in `data/demo/` (6 invented patients,
-54 meals) and the dashboard is illustrative.
+ingested, I've run the first training/evaluation on real held-out
+patients (results in `reports/results_cgmacros.json`), and the dashboard
+now shows live predictions from that model for synthetic demo patient
+profiles. The synthetic dataset in `data/demo/` (6 invented patients,
+54 meals) remains for offline pipeline/tests.
 
 ## Done
 
@@ -20,7 +21,13 @@ runs on the synthetic dataset in `data/demo/` (6 invented patients,
   D0-D7, reliability rules.
 - Serving: FastAPI backend + inference service, typed contracts, replay,
   SQLite/Postgres models, Dockerfiles and compose file.
-- Dashboard UI (illustrative; not yet wired to live inference).
+- Dashboard wired to the live API (`NEXT_PUBLIC_API_BASE_URL`): curves,
+  intervals, reliability, and what-if results from `/predict`/`/simulate`,
+  explicit API-unreachable state with no example-curve fallback, served-model
+  provenance in the footer. Serving bundle is the CGMacros train-split
+  3-seed ensemble (`scripts/export_cgmacros_bundle.py`, gitignored);
+  `/health` flags mock fallback and training data. Duplicate static
+  dashboard retired to an offline shell page.
 - CGMacros ingestion: checksum-verified download, harmonisation across
   9 header variants, audit in `reports/cgmacros_audit.md` (45 participants
   15/16/14 by group, 1,706 meals, 1,260 isolated-meal samples at 80%
@@ -30,7 +37,7 @@ runs on the synthetic dataset in `data/demo/` (6 invented patients,
   U/S (3 seeds), Adapted S K-curve, conformal coverage+width, degradation
   D0-D7 — one command (`scripts/evaluate_cgmacros.py`), results JSON is
   the single source for reports/README numbers.
-- 108 test functions; CI runs ruff + pytest on Python 3.11/3.12.
+- 113 test functions; CI runs ruff + pytest on Python 3.11/3.12.
 
 ## Not done / known gaps
 
@@ -45,5 +52,6 @@ runs on the synthetic dataset in `data/demo/` (6 invented patients,
 
 1. Larger/repeated evaluation design (more test patients per estimate)
    before drawing conclusions about the structured head.
-2. Wire dashboard to live inference; remove duplicate static UI.
+2. Pick an API host so the public dashboard shows live curves; until then
+   it shows the honest API-unreachable state.
 3. Auth, rate limits, measured latency before any deployment claim.
