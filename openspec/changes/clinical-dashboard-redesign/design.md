@@ -81,7 +81,7 @@ To avoid the cluttered, generic look of typical AI-generated interfaces, this de
 ### 3.4 Tab 3: Patient Digital Twin Profile & EHR
 - **Clinical Demographics:** Age, Sex, BMI, Fasting Glucose, HbA1c, and Estimated GFR.
 - **Synthetic EHR Records:** Medical history, diagnoses, and antihypertensive medications clearly flagged with `SYNTHETIC` markers.
-- **Few-Shot Personalisation (K-Curve):** Interactive progress card showing current meal count $K$, adaptation method (Residual Ridge on $r=3$ PCA basis), and accuracy progression ($12.95\text{ mg/dL}$ at $K=0 \rightarrow 8.92\text{ mg/dL}$ at $K=5$).
+- **Few-Shot Personalisation (K-Curve):** Interactive progress card showing current meal count $K$, adaptation method (Residual Ridge on $r=3$ PCA basis), and accuracy progression (not evaluated on real data yet; no K-curve numbers until the CGMacros rebuild).
 
 ### 3.5 Tab 4: Sensor Quality & Degradation Audit
 - **Stress-Test Scenarios:** One-click triggers for Scenarios D1 (CGM Dropout), D2 (Gaps), D3 (Missing Wearables), D4 (CGM Absence), and D7 (Out-of-Support Meal).

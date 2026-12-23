@@ -65,16 +65,16 @@ Title · One-paragraph summary · Team details · Problem statement and use case
 ## 8. Judge Q&A prep
 | Question | Honest answer outline |
 |---|---|
-| How do the two data streams feed the model? | Real `bio.csv` profile → patient encoder; CGM/HR/METs/meals → sequence and meal encoders; synthetic EHR extras are context, flagged |
+| How do the two data streams feed the model? | Currently synthetic demo profiles/meals only; CGMacros (45 participants) not yet ingested, so no real-data results exist yet |
 | Why is the EHR part synthetic? | No open dataset links real EHR + CGM + meals; we separated real and synthetic and tested whether synthetic fields help (ablation A4) |
 | Is this Indian data? | No. CGMacros is US-based; Indian meals are source-labelled presets; support check flags out-of-range meals |
 | Can you share the data? | Licence allows sharing with attribution, non-commercial, share-alike; we ship a download script and a small attributed subset |
 | Where do sequencing/walking numbers come from? | Literature-based assumptions in `assumptions.yaml`, labelled as assumptions |
-| How was uncertainty calibrated? | Split conformal per scenario on calibration patients; empirical coverage on test patients reported |
+| How was uncertainty calibrated? | Planned: split conformal per scenario on calibration patients, coverage reported on test patients — not done yet |
 | What happens when CGM drops? | Reduced-sensor mode, wider band, Low label, explicit warning; error numbers in the degradation table |
 | How is it different from Twin Health? | Research prototype with transparent uncertainty and meal-structure model; no claim of clinical outcomes |
 | Cost / deployability in India? | Design statements only: runs on CPU; no cost claims without measurement |
-| Biggest weakness? | Small cohort (14 T2D), non-Indian data, assumption-driven scenarios — and we show the numbers |
+| Biggest weakness? | Not yet evaluated on real data; CGMacros is a small non-Indian cohort (45 participants, 14 T2D) and scenarios are assumption-driven |
 
 ## 9. Final dry-run (14 Oct)
 Fresh machine/container → clone → one command → demo script start to finish → time it → check offline mode → verify links, licence files, attribution, repo name, video privacy setting → submit → save confirmation.

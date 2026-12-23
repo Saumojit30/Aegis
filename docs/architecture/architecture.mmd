@@ -1,6 +1,6 @@
 flowchart TD
     subgraph DataSources["1. Data Acquisition & Validation"]
-        CGM["CGMacros Open Data<br/>(PhysioNet CC BY-NC-SA 4.0)<br/>CGM, HR, METs, Meals (14 T2D)"]
+        CGM["CGMacros Open Data<br/>(PhysioNet CC BY-NC-SA 4.0)<br/>CGM, HR, METs, Meals (45 participants; not yet ingested)"]
         SYN["Deterministic Synthetic EHR<br/>(ADA 2024 Guidelines)<br/>[Flagged: is_synthetic=true]"]
         NIN["Indian Food Presets<br/>(NIN IFCT 2017 & USDA)<br/>[Support Clamped & Flagged]"]
     end
@@ -20,7 +20,7 @@ flowchart TD
     end
 
     subgraph Artifacts["4. Model Artifact Bundle"]
-        BUNDLE["Production Bundle (artifacts/bundle/)<br/>- PyTorch Candidate S Model<br/>- Feature Scaler & Normalisers<br/>- Split-Conformal Uncertainty Table<br/>- Deterministic Metadata Manifest"]
+        BUNDLE["Model Bundle (synthetic-demo trained) (artifacts/bundle/)<br/>- PyTorch Candidate S Model<br/>- Feature Scaler & Normalisers<br/>- Split-Conformal Uncertainty Table<br/>- Deterministic Metadata Manifest"]
     end
 
     subgraph Serving["5. Pluggable Serving & Replay Services"]
@@ -30,8 +30,8 @@ flowchart TD
         SIM["What-If Counterfactual Simulator<br/>- Model-Driven (Carbs, Fat, Protein)<br/>- Assumption-Driven (Sequencing, Walk)"]
     end
 
-    subgraph Client["6. Clinician Replay Dashboard"]
-        UI["Clinician Interactive Dashboard<br/>- 180-min Postprandial Glucose Curve<br/>- Calibrated Split-Conformal 90% Bands<br/>- Real-Time Dynamic Reliability Badge<br/>- Interactive What-If Counterfactual Comparison<br/>- Stress-Testing Degradation Controls"]
+    subgraph Client["6. Illustrative Demo Dashboard"]
+        UI["Illustrative Dashboard (static example curve)<br/>- 180-min Postprandial Glucose Curve<br/>- Conformal Bands (not yet calibrated on real data)<br/>- Real-Time Dynamic Reliability Badge<br/>- Interactive What-If Counterfactual Comparison<br/>- Stress-Testing Degradation Controls"]
     end
 
     CGM --> DVC
