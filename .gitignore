@@ -78,3 +78,6 @@ interviewPrep/
 node_modules/
 .next/
 
+
+# Graphify knowledge graph output (regenerable)
+graphify-out/
