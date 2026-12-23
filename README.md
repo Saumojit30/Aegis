@@ -57,7 +57,7 @@ See [ATTRIBUTION.md](ATTRIBUTION.md) for provenance and licensing.
 
 ## Evaluation status
 
-**There are no validated performance numbers for Aegis yet.** A previous version of this README reported MAE, personalisation gains, conformal coverage, Clarke error-grid scores, and sub-15 ms latency. An audit (Dec 2026) found those figures were computed on the 54 synthetic demo meals, that some baseline rows in the reports were hardcoded rather than computed in the same run, that the nominal 5-fold split collapsed to 2 non-empty folds, and that conformal coverage was measured on the same residuals used to fit the quantiles. The numbers were therefore withdrawn rather than restated. The files under `reports/` and the metrics in `docs/SLIDES.md` / `STATUS.md` are legacy synthetic-demo outputs and should not be cited.
+**There are no validated performance numbers for Aegis yet.** A previous version of this README reported MAE, personalisation gains, conformal coverage, Clarke error-grid scores, and sub-15 ms latency. An audit (Dec 2026) found those figures were computed on the 54 synthetic demo meals, that some baseline rows in the reports were hardcoded rather than computed in the same run, that the nominal 5-fold split collapsed to 2 non-empty folds, and that conformal coverage was measured on the same residuals used to fit the quantiles. The numbers were therefore withdrawn rather than restated. The old report tables, slide metrics, and status claims were removed in the same cleanup; `reports/` now contains withdrawal notices until real results exist.
 
 The planned real-data protocol, before any number returns to this README:
 

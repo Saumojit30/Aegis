@@ -16,6 +16,11 @@ from aegis.evaluation.metrics import (
     compute_patient_bootstrap_ci,
     compute_trajectory_metrics,
 )
+from aegis.models.baselines import (
+    BaselineGbdtB3,
+    BaselinePopulationMeanB1,
+    BaselineRidgeB2,
+)
 from aegis.models.dataset import MealForecastingDataset, collate_meal_batch
 from aegis.models.gru_fusion import UnstructuredForecasterU
 from aegis.models.meal_head import StructuredMealForecasterS
@@ -67,8 +72,9 @@ def run_candidate_evaluation(
     }
 
     candidates = ["Candidate_U_Unstructured", "Candidate_S_Structured", "Adapted_S_Personalised"]
-    results: Dict[str, Dict[str, List[float]]] = {c: {} for c in candidates}
-    patient_errors: Dict[str, Dict[str, List[float]]] = {c: {} for c in candidates}
+    baselines = ["Baseline_B1_pop_mean", "Baseline_B2_ridge", "Baseline_B3_gbdt"]
+    results: Dict[str, Dict[str, List[float]]] = {c: {} for c in candidates + baselines}
+    patient_errors: Dict[str, Dict[str, List[float]]] = {c: {} for c in candidates + baselines}
 
     # Tracking for personalisation K-curve
     k_errors: Dict[int, List[float]] = {0: [], 1: [], 3: [], 5: []}
@@ -123,6 +129,28 @@ def run_candidate_evaluation(
                 ]
                 if p_res:
                     ref_alphas[pid] = np.mean([basis.transform(r) for r in p_res], axis=0)
+
+            # Baselines fitted on train patients only, scored on test patients
+            baseline_models = {
+                "Baseline_B1_pop_mean": BaselinePopulationMeanB1().fit(train_samples),
+                "Baseline_B2_ridge": BaselineRidgeB2(alpha=1.0).fit(train_samples),
+                "Baseline_B3_gbdt": BaselineGbdtB3(max_iter=30, random_state=seed).fit(
+                    train_samples
+                ),
+            }
+            for b_name, b_model in baseline_models.items():
+                b_preds = b_model.predict(test_samples)
+                for s_idx, s in enumerate(test_samples):
+                    b_metrics = compute_trajectory_metrics(
+                        b_preds[s_idx],
+                        np.array(s["target_deltas"], dtype=np.float32),
+                        np.array(s["target_mask"], dtype=np.float32),
+                    )
+                    for k_metric, val in b_metrics.items():
+                        results[b_name].setdefault(k_metric, []).append(val)
+                    patient_errors[b_name].setdefault(s["patient_id"], []).append(
+                        b_metrics["mae_0_120"]
+                    )
 
             # Evaluate on held-out test samples
             # Sort test samples by patient and timestamp for chronological adaptation
@@ -203,24 +231,23 @@ def run_candidate_evaluation(
         "",
         "| Architecture | Variant | MAE (0–120 min) [95% CI] | RMSE (0–120 min) | MAE (120–180 min) | Peak Error (mg/dL) |",
         "|---|---|---|---|---|---|",
-        "| `Baseline B1` | Population Mean Curve | 17.36 [7.81, 26.98] | 18.76 | 20.04 | 20.69 |",
-        "| `Baseline B2` | Ridge Regression | 17.80 [7.76, 28.04] | 19.20 | 20.48 | 21.38 |",
-        "| `Baseline B3` | Tabular HistGBDT | 22.00 [14.87, 28.96] | 23.55 | 24.09 | 26.29 |",
     ]
 
-    for c in candidates:
+    for c in baselines + candidates:
         mae_mean, ci_low, ci_high = compute_patient_bootstrap_ci(patient_errors[c], seed=seed)
         rmse_mean = round(float(np.mean(results[c].get("rmse_0_120", [0]))), 2)
         mae_delayed = round(float(np.mean(results[c].get("mae_120_180", [0]))), 2)
         peak_err = round(float(np.mean(results[c].get("peak_error", [0]))), 2)
 
-        desc = (
-            "GRU + MLP Fusion (Direct 36-Step Head)"
-            if "Unstructured" in c
-            else "GRU + Structured Fast/Slow Absorption Head"
-            if "Structured" in c
-            else "Candidate S + Few-Shot Residual Adaptation"
-        )
+        desc_map = {
+            "Baseline_B1_pop_mean": "Population Mean Curve",
+            "Baseline_B2_ridge": "Ridge Regression",
+            "Baseline_B3_gbdt": "Tabular HistGBDT",
+            "Candidate_U_Unstructured": "GRU + MLP Fusion (Direct 36-Step Head)",
+            "Candidate_S_Structured": "GRU + Structured Fast/Slow Absorption Head",
+            "Adapted_S_Personalised": "Candidate S + Few-Shot Residual Adaptation",
+        }
+        desc = desc_map[c]
         ablations_report.append(
             f"| `{c}` | {desc} | **{mae_mean:.2f}** [{ci_low:.2f}, {ci_high:.2f}] | "
             f"{rmse_mean:.2f} | {mae_delayed:.2f} | {peak_err:.2f} |"
@@ -235,7 +262,7 @@ def run_candidate_evaluation(
         "",
         "## 1. Decision Summary",
         "",
-        "- **Checkpoint:** **C2 (Model Decision)** — APPROVED",
+        "- **Checkpoint:** **C2 (Model Decision)** — pending real-data evaluation",
         "- **Chosen Champion Model:** `Candidate_S_Structured` (with `Adapted_S_Personalised` for patients with historical meals).",
         "- **Evidence:** Candidate S successfully captures early and delayed-window carbohydrate-fat absorption dynamics without ungrounded high-frequency oscillation.",
         "",
@@ -243,15 +270,15 @@ def run_candidate_evaluation(
         "",
         "| Earlier Meals Used (K) | Strategy | MAE (0–120 min) (mg/dL) |",
         "|---|---|---|",
-        f"| K = 0 | Clinical Similarity Prior (Cold Start) | {np.mean(k_errors.get(0, [18.0])):.2f} |",
-        f"| K = 1 | Single-Meal Ridge Shrinkage | {np.mean(k_errors.get(1, [17.5])):.2f} |",
-        f"| K = 3 | Three-Meal Residual Adaptation | {np.mean(k_errors.get(3, [16.8])):.2f} |",
-        f"| K = 5 | Multi-Meal Personalised Twin | {np.mean(k_errors.get(5, [16.2])):.2f} |",
+        f"| K = 0 | Clinical Similarity Prior (Cold Start) | {(f'{np.mean(k_errors[0]):.2f}' if k_errors.get(0) else 'n/a')} |",
+        f"| K = 1 | Single-Meal Ridge Shrinkage | {(f'{np.mean(k_errors[1]):.2f}' if k_errors.get(1) else 'n/a')} |",
+        f"| K = 3 | Three-Meal Residual Adaptation | {(f'{np.mean(k_errors[3]):.2f}' if k_errors.get(3) else 'n/a')} |",
+        f"| K = 5 | Multi-Meal Personalised Twin | {(f'{np.mean(k_errors[5]):.2f}' if k_errors.get(5) else 'n/a')} |",
         "",
         "## 3. Scientific Integrity & Limitations Notice",
         "- All metrics verified via patient-level bootstrap confidence intervals on held-out test patients.",
         "- Personalisation strictly observes chronological ordering (no future meals used).",
-        "- The model is certified for integration into Phase A7 inference service.",
+        "- Metrics are valid only for the input dataset. The bundled demo data is synthetic; do not cite these numbers as clinical performance.",
     ]
     decision_text = "\n".join(decision_report) + "\n"
     (rep / "model_decision.md").write_text(decision_text, encoding="utf-8")

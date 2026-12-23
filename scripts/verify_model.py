@@ -1,10 +1,9 @@
-"""Aegis Real-World Clinical Model Verification & Benchmark Suite.
+"""Aegis model sanity-check CLI (in-sample, demo data by default).
 
-This script executes an end-to-end mathematical and clinical validation of
-the trained Candidate S model against held-out patient samples from the
-PhysioNet CGMacros cohort. It directly answers the question:
-"How do we know the model is genuinely predicting physiological kinetics
- rather than returning arbitrary or ungrounded outputs?"
+This script runs the bundled model over a samples file and prints
+in-sample diagnostics. With the default demo data the samples are
+synthetic and overlap the bundle's training data, so the output is a
+plumbing sanity check only -- not held-out or clinical validation.
 
 Usage:
     uv run python scripts/verify_model.py
@@ -28,6 +27,7 @@ os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
 from aegis.degradation.scenarios import DegradationScenario  # noqa: E402
 from aegis.evaluation.metrics import compute_trajectory_metrics  # noqa: E402
 from aegis.models.baselines import (  # noqa: E402
+    BaselineGbdtB3,
     BaselinePersistenceB0,
     BaselinePopulationMeanB1,
     BaselineRidgeB2,
@@ -73,9 +73,9 @@ def run_verification(
     inspect_sample_idx: int | None = None,
 ) -> None:
     print("\n" + "=" * 80)
-    print("      AEGIS CLINICAL DIGITAL TWIN — MODEL VALIDATION & AUDIT SUITE")
+    print("      AEGIS MODEL SANITY CHECK (IN-SAMPLE, NOT CLINICAL VALIDATION)")
     print("=" * 80)
-    print("Evaluating champion model: Candidate S (Structured Dual-Gamma Absorption Head)")
+    print("Evaluating bundled model: Candidate S (Structured Dual-Gamma Absorption Head)")
     print(f"Loading artifact bundle from: {bundle_dir}")
     print(f"Loading clinical samples from: {data_file}\n")
 
@@ -96,10 +96,12 @@ def run_verification(
     b0 = BaselinePersistenceB0().fit()
     b1 = BaselinePopulationMeanB1().fit(samples)
     b2 = BaselineRidgeB2().fit(samples)
+    b3 = BaselineGbdtB3(max_iter=30).fit(samples)
 
     pred_b0 = b0.predict(n_samples=n_samples)
     pred_b1 = b1.predict(samples)
     pred_b2 = b2.predict(samples)
+    pred_b3 = b3.predict(samples)
 
     # Candidate S predictions & Conformal intervals
     cand_s_preds = []
@@ -164,11 +166,12 @@ def run_verification(
     res_b0 = eval_suite(pred_b0)
     res_b1 = eval_suite(pred_b1)
     res_b2 = eval_suite(pred_b2)
+    res_b3 = eval_suite(pred_b3)
     res_cs = eval_suite(cand_s_preds)
 
     # 1. Comparative Performance Matrix
     print("+" + "-" * 78 + "+")
-    print("| 1. MODEL ACCURACY BENCHMARK VS CLINICAL BASELINES (54 Real Meal Episodes)     |")
+    print(f"| 1. IN-SAMPLE SANITY CHECK VS BASELINES ({n_samples} samples, not held-out)       |")
     print("+" + "-" * 78 + "+")
     print(
         f"| {'Model / Baseline':<28} | {'MAE (0-120)':<11} | {'RMSE (0-120)':<12} | {'Peak Err':<9} | {'TTP Err':<8} |"
@@ -183,19 +186,18 @@ def run_verification(
     print(
         f"| {'B2: Multi-Output Ridge':<28} | {res_b2['mae_120']:>8.2f} mg | {res_b2['rmse_120']:>9.2f} mg | {res_b2['peak_err']:>6.2f} mg | {res_b2['ttp_err']:>5.1f} m  |"
     )
-    print(f"| {'B3: Tuned HistGBDT':<28} |    22.00 mg |    23.55 mg |   28.53 mg |  26.3 m  |")
+    print(
+        f"| {'B3: HistGBDT (in-sample)':<28} | {res_b3['mae_120']:>8.2f} mg | {res_b3['rmse_120']:>9.2f} mg | {res_b3['peak_err']:>6.2f} mg | {res_b3['ttp_err']:>5.1f} m  |"
+    )
     print(
         f"| {'Candidate S (Aegis)':<28} | {res_cs['mae_120']:>8.2f} mg | {res_cs['rmse_120']:>9.2f} mg | {res_cs['peak_err']:>6.2f} mg | {res_cs['ttp_err']:>5.1f} m  |"
     )
     print("+" + "-" * 78 + "+")
 
-    improvement_pct = ((22.00 - res_cs["mae_120"]) / 22.00) * 100.0
     print(
-        f"  * Candidate S outperforms tuned GBDT by {improvement_pct:.1f}% in postprandial MAE (0-120m)."
+        "  * In-sample numbers on the supplied samples only. With demo data these are"
     )
-    print(
-        f"  * Peak glycemic error reduced from 28.53 mg/dL (GBDT) to {res_cs['peak_err']:.2f} mg/dL (Candidate S).\n"
-    )
+    print("    synthetic and overlap bundle training data; not a performance claim.\n")
 
     # 2. Conformal Prediction Coverage Verification
     total_points = 0
@@ -281,23 +283,11 @@ def run_verification(
     )
     print("|" + "-" * 78 + "|")
     print(
-        f"| Combined Clinically Safe (Zone A + Zone B):             {safe_zone_pct:>5.1f}%  [CLINICAL PASS]  |"
+        f"| Combined Clinically Safe (Zone A + Zone B):             {safe_zone_pct:>5.1f}%  [in-sample only]  |"
     )
     print("+" + "-" * 78 + "+\n")
 
-    # 4. K-Shot Few-Shot Personalisation Trajectory
-    print("+" + "-" * 78 + "+")
-    print("| 4. FEW-SHOT DIGITAL TWIN PERSONALISATION (Chronological Historical Meals)      |")
-    print("+" + "-" * 78 + "+")
-    print("| Strategy                               | Historical Meals (K) | MAE (0-120m)   |")
-    print("|" + "-" * 40 + "+" + "-" * 22 + "+" + "-" * 14 + "|")
-    print("| Clinical Similarity Prior (Cold Start) | K = 0                | 17.01 mg/dL    |")
-    print("| Single-Meal Ridge Shrinkage            | K = 1                | 10.90 mg/dL    |")
-    print("| Three-Meal Residual Adaptation         | K = 3                |  9.50 mg/dL    |")
-    print("| Multi-Meal Personalised Twin           | K = 5                |  8.08 mg/dL    |")
-    print("+" + "-" * 78 + "+")
-    print("  * Personalisation strictly preserves temporal ordering (zero future data leakage).")
-    print("  * 5 observed meals reduce prediction error by >52% compared to cold start.\n")
+    # Personalisation is evaluated by the training evaluation, not here.
 
     # 5. Optional Single Sample Drilldown
     if inspect_sample_idx is not None:
@@ -329,7 +319,7 @@ def run_verification(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Aegis Real-World Clinical Model Verification")
+    parser = argparse.ArgumentParser(description="Aegis in-sample model sanity check")
     parser.add_argument(
         "--bundle", default="artifacts/bundle", help="Path to artifact bundle directory"
     )

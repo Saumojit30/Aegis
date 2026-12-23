@@ -96,7 +96,9 @@ def run_degradation_and_conformal_evaluation(
 
             # Train Candidate S
             model = StructuredMealForecasterS(dropout=0.2)
-            model, _ = train_model(model, train_samples, test_samples, max_epochs=20, lr=0.002)
+            val_pids = set(fold.get("val_patients", []))
+            val_samples = [s for s in samples if s["patient_id"] in val_pids] or train_samples
+            model, _ = train_model(model, train_samples, val_samples, max_epochs=20, lr=0.002)
             model.eval()
 
             # Train ResidualBasis on training residuals
@@ -307,7 +309,7 @@ def generate_degradation_report(
             f"| 60 min (D1_60m) | {summary['D1_60m']['mae_0_180']:.2f} | {summary['D1_60m']['peak_error']:.2f} | {coverage['D1_60m']['mean_width']:.1f} | LOW |",
             "",
             "## 3. Key Observations & Clinical Guardrails",
-            "- **Sensor Masking Resilience (D15):** The model handles up to 30 min of CGM dropout gracefully without crashing, with MAE degrading modestly from 8.92 to 10.45 mg/dL.",
+            f"- **Sensor Masking (D15):** MAE (0-180m) moves from {summary['D0']['mae_0_180']:.2f} (D0) to {summary['D1_30m']['mae_0_180']:.2f} mg/dL under 30-min CGM dropout in this run. Valid only for the input dataset; demo data is synthetic.",
             "- **Reduced-Sensor Safety (D4):** In complete absence of CGM, MAE rises as expected. The system assigns `LOW` confidence and displays the mandatory clinician warning: *'Estimate based on wearables and profile only - not suitable for treatment decisions.'*",
             "- **Conservative Clamping on OOD (D16 / D7):** Meals outside historical carbohydrate/fat support envelope are bounded to physiological ranges [40, 400] mg/dL with interval width expanding to reflect uncertainty.",
         ]

@@ -855,7 +855,7 @@ export default function ClinicianDashboard() {
                   {activeTab === "forecast" ? "Continuous 180-min postprandial glycemic digital twin telemetry across patient models" :
                    activeTab === "whatif" ? "Test nutritional substitutions, portion scaling, and behavioral exercise timing" :
                    activeTab === "timeline" ? "Historical postprandial sessions with macronutrient ratios and glycemic envelopes" :
-                   activeTab === "profile" ? "Clinical baseline, synthetic EHR comorbidities, and few-shot Ridge K=5 adapted weights" :
+                   activeTab === "profile" ? "Clinical baseline, synthetic EHR comorbidities, and few-shot personalisation (not yet evaluated)" :
                    activeTab === "audit" ? "Validate digital twin fidelity across realistic packet dropouts (D0–D7)" :
                    "Customize clinical communication tone, telemetry memory, and physician consent preferences"}
                 </p>
@@ -1002,7 +1002,7 @@ export default function ClinicianDashboard() {
                       </span>
                     </div>
                     <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                      Dual-gamma neural model with 90% split-conformal uncertainty intervals and real recorded sensor ground truth overlay
+                      Illustrative demo curve — fixed example data, not live model inference or recorded patient data
                     </p>
                   </div>
 
@@ -1011,10 +1011,10 @@ export default function ClinicianDashboard() {
                       <span className="w-3 h-0.5 bg-slate-900 dark:bg-slate-100 inline-block"></span> Candidate S Prediction
                     </span>
                     <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                      <span className="w-3 h-0.5 border-b-2 border-dashed border-slate-600 dark:border-slate-300 inline-block"></span> Recorded CGM Truth
+                      <span className="w-3 h-0.5 border-b-2 border-dashed border-slate-600 dark:border-slate-300 inline-block"></span> Example reference curve
                     </span>
                     <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                      <span className="w-3 h-2 bg-slate-200 dark:bg-slate-700 border border-slate-400 dark:border-slate-600 rounded-xs inline-block"></span> 90% Conformal Band
+                      <span className="w-3 h-2 bg-slate-200 dark:bg-slate-700 border border-slate-400 dark:border-slate-600 rounded-xs inline-block"></span> Example interval band
                     </span>
                   </div>
                 </div>
@@ -1026,10 +1026,10 @@ export default function ClinicianDashboard() {
                     <span className="text-[var(--border-subtle)]">|</span>
                     <span className="text-slate-900 dark:text-slate-100 font-semibold">Pred: 164.2 mg/dL</span>
                     <span className="text-[var(--border-subtle)]">|</span>
-                    <span>90% Bounds: [150.2 – 178.2]</span>
+                    <span>Example bounds: [150.2 – 178.2]</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-800 dark:text-slate-200 font-semibold">Truth: 162.0 mg/dL</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-semibold">Example reference: 162.0 mg/dL</span>
                     <span className="text-[var(--text-muted)]">(Δ -2.2)</span>
                   </div>
                 </div>
@@ -1041,9 +1041,9 @@ export default function ClinicianDashboard() {
                   </div>
                   <div className="flex-1 flex items-center justify-center text-center">
                     <div className="space-y-1">
-                      <span className="text-sm font-semibold text-[var(--text-main)] block">Candidate S PyTorch Streaming Active</span>
+                      <span className="text-sm font-semibold text-[var(--text-main)] block">Illustrative demo — model not connected</span>
                       <span className="text-xs text-[var(--text-secondary)] block max-w-lg mx-auto">
-                        5-minute interval streaming from parquet engine with Ridge K=5 adapted weights.
+                        This panel shows a fixed example trajectory. Live inference wiring is pending; see README status.
                       </span>
                     </div>
                   </div>
@@ -1469,7 +1469,7 @@ export default function ClinicianDashboard() {
 
               <div className="clean-card overflow-hidden">
                 <div className="p-4 border-b border-[var(--border-main)] flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-[var(--text-main)]">Recorded 180-Min Excursion Sessions</h3>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)]">Example 180-Min Excursion Sessions (demo data)</h3>
                   <span className="text-xs text-[var(--text-secondary)] font-mono">Total Meals: 54 Ingested</span>
                 </div>
                 <div className="overflow-x-auto">
@@ -1699,11 +1699,11 @@ export default function ClinicianDashboard() {
                     </span>
                   </div>
                   <div className="p-3 bg-[var(--bg-card-subtle)] rounded-lg border border-[var(--border-main)] space-y-1.5 text-xs font-mono">
-                    <div className="flex justify-between text-[var(--text-secondary)]"><span>Zero-Shot (K=0):</span> <span className="text-[var(--text-main)]">12.95 mg/dL</span></div>
-                    <div className="flex justify-between text-[var(--text-secondary)]"><span>1-Shot (K=1):</span> <span className="text-[var(--text-main)]">10.84 mg/dL</span></div>
-                    <div className="flex justify-between text-[var(--text-secondary)]"><span>3-Shot (K=3):</span> <span className="text-[var(--text-main)]">9.45 mg/dL</span></div>
+                    <div className="flex justify-between text-[var(--text-secondary)]"><span>Zero-Shot (K=0):</span> <span className="text-[var(--text-main)]">not evaluated</span></div>
+                    <div className="flex justify-between text-[var(--text-secondary)]"><span>1-Shot (K=1):</span> <span className="text-[var(--text-main)]">not evaluated</span></div>
+                    <div className="flex justify-between text-[var(--text-secondary)]"><span>3-Shot (K=3):</span> <span className="text-[var(--text-main)]">not evaluated</span></div>
                     <div className="flex justify-between text-[var(--text-main)] font-bold border-t border-[var(--border-main)] pt-1.5">
-                      <span>5-Shot Adapted (K=5):</span> <span>8.92 mg/dL</span>
+                      <span>5-Shot Adapted (K=5):</span> <span>not evaluated</span>
                     </div>
                   </div>
                 </div>

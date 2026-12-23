@@ -590,7 +590,7 @@
                 </span>
               </div>
               <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-                Dual-gamma neural model with 90% split-conformal uncertainty intervals and real recorded sensor ground truth overlay
+                Illustrative demo curve — fixed example data, not live model inference or recorded patient data
               </p>
             </div>
 
@@ -600,10 +600,10 @@
                 <span class="w-3 h-0.5 bg-[var(--text-main)] inline-block"></span> Candidate S Prediction
               </span>
               <span class="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                <span class="w-3 h-0.5 border-b-2 border-dashed border-slate-500 inline-block"></span> Recorded CGM Truth
+                <span class="w-3 h-0.5 border-b-2 border-dashed border-slate-500 inline-block"></span> Example reference curve
               </span>
               <span class="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                <span class="w-3 h-2 bg-slate-400/20 border border-slate-400/40 rounded-sm inline-block"></span> 90% Conformal Band
+                <span class="w-3 h-2 bg-slate-400/20 border border-slate-400/40 rounded-sm inline-block"></span> Example interval band
               </span>
             </div>
           </div>
@@ -616,10 +616,10 @@
               <span class="text-[var(--border-subtle)]">|</span>
               <span class="text-[var(--text-main)] font-semibold" id="hudPred">Pred: 164.2 mg/dL</span>
               <span class="text-[var(--border-subtle)]">|</span>
-              <span id="hudBounds">90% Bounds: [150.2 – 178.2]</span>
+              <span id="hudBounds">Example bounds: [150.2 – 178.2]</span>
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-[var(--text-main)] font-semibold" id="hudTruth">Truth: 162.0 mg/dL</span>
+              <span class="text-[var(--text-main)] font-semibold" id="hudTruth">Example reference: 162.0 mg/dL</span>
               <span class="text-[var(--text-muted)]" id="hudDelta">(Δ -2.2)</span>
             </div>
           </div>
@@ -968,7 +968,7 @@
 
         <div class="clean-card overflow-hidden">
           <div class="p-4 border-b border-[var(--border-main)] flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-[var(--text-main)]">Recorded 180-Min Excursion Sessions</h3>
+            <h3 class="text-sm font-semibold text-[var(--text-main)]">Example 180-Min Excursion Sessions (demo data)</h3>
             <span class="text-xs text-[var(--text-secondary)] font-mono">Total Meals: 54 Ingested</span>
           </div>
           <div class="overflow-x-auto">
@@ -1192,11 +1192,11 @@
               </span>
             </div>
             <div class="p-3 bg-[var(--bg-card-subtle)] rounded-lg border border-[var(--border-main)] space-y-1.5 text-xs font-mono">
-              <div class="flex justify-between text-[var(--text-secondary)]"><span>Zero-Shot (K=0):</span> <span class="text-[var(--text-main)]">12.95 mg/dL</span></div>
-              <div class="flex justify-between text-[var(--text-secondary)]"><span>1-Shot (K=1):</span> <span class="text-[var(--text-main)]">10.84 mg/dL</span></div>
-              <div class="flex justify-between text-[var(--text-secondary)]"><span>3-Shot (K=3):</span> <span class="text-[var(--text-main)]">9.45 mg/dL</span></div>
+              <div class="flex justify-between text-[var(--text-secondary)]"><span>Zero-Shot (K=0):</span> <span class="text-[var(--text-main)]">not evaluated</span></div>
+              <div class="flex justify-between text-[var(--text-secondary)]"><span>1-Shot (K=1):</span> <span class="text-[var(--text-main)]">not evaluated</span></div>
+              <div class="flex justify-between text-[var(--text-secondary)]"><span>3-Shot (K=3):</span> <span class="text-[var(--text-main)]">not evaluated</span></div>
               <div class="flex justify-between text-[var(--text-main)] font-bold border-t border-[var(--border-main)] pt-1.5">
-                <span>5-Shot Adapted (K=5):</span> <span>8.92 mg/dL</span>
+                <span>5-Shot Adapted (K=5):</span> <span>not evaluated</span>
               </div>
             </div>
           </div>
@@ -1813,7 +1813,7 @@
         forecast: { breadcrumb: 'Activity & Trajectory Forecast', title: 'Activity', sub: 'Continuous 180-min postprandial glycemic digital twin telemetry across patient models' },
         whatif: { breadcrumb: 'Counterfactual Meal Sandbox', title: 'What-If Simulation', sub: 'Test nutritional substitutions, portion scaling, and behavioral exercise timing' },
         timeline: { breadcrumb: 'Chronological Meal Timeline', title: 'Meal Excursions Timeline', sub: 'Historical postprandial sessions with macronutrient ratios and glycemic envelopes' },
-        profile: { breadcrumb: 'Patient Digital Twin Phenotype', title: 'Patient Profile', sub: 'Clinical baseline, synthetic EHR comorbidities, and few-shot Ridge K=5 adapted weights' },
+        profile: { breadcrumb: 'Patient Digital Twin Phenotype', title: 'Patient Profile', sub: 'Clinical baseline, synthetic EHR comorbidities, and few-shot personalisation (not yet evaluated)' },
         audit: { breadcrumb: 'Sensor Quality & Stress Testing', title: 'Resilience Audit', sub: 'Validate digital twin fidelity across realistic packet dropouts (D0–D7)' },
         settings: { breadcrumb: 'Doctor AI Persona & Settings', title: 'AI Doctor Persona', sub: 'Customize clinical communication tone, telemetry memory, and physician consent preferences' },
       };
@@ -2086,7 +2086,7 @@
       document.getElementById('hudMinutes').textContent = `+${min} min`;
       document.getElementById('hudPred').textContent = `Pred: ${pred.toFixed(1)} mg/dL`;
       document.getElementById('hudBounds').textContent = `90% Bounds: [${lower.toFixed(1)} – ${upper.toFixed(1)}]`;
-      document.getElementById('hudTruth').textContent = `Truth: ${truth.toFixed(1)} mg/dL`;
+      document.getElementById('hudTruth').textContent = `Example reference: ${truth.toFixed(1)} mg/dL`;
       const diff = (pred - truth).toFixed(1);
       document.getElementById('hudDelta').textContent = `(Δ ${diff > 0 ? '+' : ''}${diff})`;
     }
@@ -2328,7 +2328,7 @@
               pointBackgroundColor: mainLineColor,
             },
             {
-              label: 'Recorded Ground Truth',
+              label: 'Example reference curve',
               data: nominalTruth,
               borderColor: truthLineColor,
               borderWidth: 1.8,
