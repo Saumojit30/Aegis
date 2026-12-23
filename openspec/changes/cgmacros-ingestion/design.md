@@ -1,62 +1,57 @@
-# Design: CGMacros Real-Data Ingestion
+# Design Notes: CGMacros Ingestion
 
-## Pipeline
+## Flow
 
 ```
-PhysioNet zip (657 MB) + SHA256SUMS.txt
-  -> verify sha256 (fail = stop, delete partial)
-  -> extract to data/raw/cgmacros/            (gitignored)
-  -> discover participant CSVs + bio.csv
-  -> harmonise header variants -> canonical schema
-  -> data/processed/cgmacros/P###.csv + patients.csv   (gitignored)
-  -> audit -> reports/cgmacros_audit.md       (aggregates only, committed)
-  -> isolated-meal samples -> data/processed/samples_cgmacros.json (gitignored)
+PhysioNet zip + SHA256SUMS.txt
+  -> verify checksum, extract to data/raw/cgmacros/     (gitignored)
+  -> find participant CSVs + bio.csv
+  -> harmonise header variants to canonical schema
+  -> data/processed/cgmacros/P###.csv + patients.csv    (gitignored)
+  -> audit summary -> reports/cgmacros_audit.md         (aggregates only)
+  -> isolated-meal samples -> data/processed/samples_cgmacros.json
 ```
 
-## Canonical schema (per participant, 1-min rows)
+## Canonical schema (one row per minute, per participant)
 
-| Column | Source | Notes |
+| Column | Comes from | Notes |
 |---|---|---|
-| timestamp | Timestamp | date-shifted; relative time only |
-| dexcom_gl | Dexcom GL | primary CGM, mg/dL |
-| libre_gl | Libre GL | secondary, never averaged with Dexcom |
-| hr | HR | bpm, may be absent per participant |
-| activity_mets | METs / 10 | stored x10 in source |
-| activity_intensity | Intensity | ordinal 0-3 where METs absent |
-| meal_type, calories, carbs, protein, fat, fiber | meal columns | only on meal rows |
-| amount_consumed | Amount Consumed | fraction/percent as released; audit first |
-| image_path | Image path | recorded, not used in this change |
+| timestamp | Timestamp | date-shifted; I only use relative time |
+| dexcom_gl | Dexcom GL | my primary CGM, mg/dL |
+| libre_gl | Libre GL | kept separate, never averaged with Dexcom |
+| hr | HR | bpm; missing for some participants |
+| activity_mets | METs / 10 | source stores METs x10 |
+| activity_intensity | Intensity | ordinal 0-3 where METs isn't available |
+| meal_type, calories, carbs, protein, fat, fiber | meal columns | filled only on meal rows |
+| amount_consumed | Amount Consumed | checking coverage in the audit first |
+| image_path | Image path | recorded for later; not used yet |
 
-Columns are selected by name from a variant map; unknown or missing
-required columns raise, they are never guessed by position. One known file
-swaps Dexcom/Libre order — name-based selection is the fix, covered by a
-fixture test.
+I select columns by name through a variant map. If a required column is
+missing or unknown, ingestion raises instead of guessing by position — one
+real file swaps the Dexcom/Libre order, and a fixture test covers that.
 
-## Rules
+## Rules I'm following
 
-- **No raw data in git.** `data/raw/` and `data/processed/` stay gitignored;
-  the audit report contains aggregates only (CC BY-NC-SA + privacy).
-- **Filled CGM values:** Dexcom 5-min and Libre 15-min values are filled to
-  1-min in the source. Downstream resampling to the 5-min grid must not
-  treat filled minutes as independent observations; masks in the existing
-  pipeline carry this.
-- **Isolated meal:** no other logged meal in (t0, t0+180min], at least 80%
-  Dexcom coverage in the 60 min before t0 and at least 80% target coverage
-  over the 180-min window, carbs present and > 0. Thresholds are constants
-  in one place, reported in the audit, and sensitivity counts (70/90%) are
-  included so the next change can choose with evidence.
-- **Group labels** come from `bio.csv` HbA1c bands (healthy <5.7,
-  prediabetes 5.7-6.4, T2D >=6.5) reconciled with any released group column;
-  mismatches are listed in the audit, not silently resolved.
-- **Provenance:** audit header records zip sha256, download date, code
-  commit, and row/meal counts, so any later number traces to this snapshot.
+- **Raw data stays out of git.** `data/raw/` and `data/processed/` are
+  gitignored; the audit report holds aggregates only.
+- **Filled CGM minutes aren't measurements.** Dexcom (5-min) and Libre
+  (15-min) values are filled to 1-minute rows in the source, so my 5-min
+  resampling and masks treat them accordingly.
+- **Isolated meals only.** No other meal within the 180-minute window, at
+  least 80% Dexcom coverage in the hour before and across the window, and
+  carbs present. I'll report counts at 70/80/90% thresholds in the audit so
+  I can pick the threshold with evidence.
+- **Group labels** from HbA1c bands in `bio.csv` (healthy <5.7,
+  prediabetes 5.7-6.4, type 2 diabetes >=6.5), checked against any released
+  group column; mismatches get listed in the audit.
+- **Provenance in the audit header** — zip checksum, download date, and the
+  commit that generated it, so later results trace back to this snapshot.
 
-## Failure modes handled explicitly
+## Edge cases
 
-- Checksum mismatch or truncated download: abort, no partial extraction.
-- Participant folder without CSV, bio row without folder, folder without
-  bio row: counted and named by ID in the audit (IDs are already public in
-  the dataset), excluded from samples.
-- Duplicate timestamps, non-monotonic time, glucose outside 20-600 mg/dL:
-  flagged counts in audit; rows kept with masks, not silently dropped,
-  except exact duplicates which are deduplicated and counted.
+- Bad checksum or truncated download: stop, extract nothing.
+- Bio row without a folder (or the reverse): counted in the audit and left
+  out of samples.
+- Duplicate or non-monotonic timestamps, glucose outside 20-600 mg/dL:
+  counted in the audit and masked downstream rather than silently dropped;
+  exact duplicates are deduplicated and counted.

@@ -1,28 +1,28 @@
-# Tasks: CGMacros Real-Data Ingestion
+# Tasks: CGMacros Ingestion
 
-## 1. Download
-- [ ] 1.1 `download_cgmacros()` fetches zip + SHA256SUMS.txt (PhysioNet HTTPS, S3 optional), verifies sha256, extracts to `data/raw/cgmacros/`
-- [ ] 1.2 Idempotent: verified existing download is reused; corrupt/partial is re-fetched
-- [ ] 1.3 CLI entry point with clear progress and failure messages
+## Download
+- [ ] Fetch zip + SHA256SUMS.txt from PhysioNet (S3 optional), verify sha256, extract to `data/raw/cgmacros/`
+- [ ] Reuse a verified download; re-fetch if corrupt or partial
+- [ ] CLI with clear progress and failure messages
 
-## 2. Harmonisation
-- [ ] 2.1 Layout discovery: participant CSVs + bio.csv wherever the zip puts them
-- [ ] 2.2 Header-variant map -> canonical schema, name-based column selection
-- [ ] 2.3 METs x10 normalisation; Intensity kept as its own column with flag
-- [ ] 2.4 Emit normalised per-participant CSVs + patients.csv (gitignored)
+## Harmonisation
+- [ ] Discover participant CSVs and bio.csv in the extracted layout
+- [ ] Map header variants to the canonical schema by column name
+- [ ] Normalise METs x10; keep Intensity as its own flagged column
+- [ ] Write normalised per-participant CSVs and patients.csv (gitignored)
 
-## 3. Audit
-- [ ] 3.1 Aggregate audit: groups, rows, per-signal completeness, meal counts, macro distributions
-- [ ] 3.2 Reconcile against dataset paper (45 participants, ~1,706 meals); explain discrepancies
-- [ ] 3.3 Isolated-meal counts per group at 70/80/90% coverage thresholds
-- [ ] 3.4 Write `reports/cgmacros_audit.md` with provenance header (zip sha256, date, commit)
+## Audit
+- [ ] Participants per group, rows, per-signal completeness, meal counts, macro distributions
+- [ ] Reconcile with the dataset paper (45 participants, ~1,706 meals); explain differences
+- [ ] Isolated-meal counts per group at 70/80/90% coverage thresholds
+- [ ] Write `reports/cgmacros_audit.md` with provenance header
 
-## 4. Samples
-- [ ] 4.1 Isolated-meal sample builder in existing sample format
-- [ ] 4.2 No future information in features; adaptation meals remain identifiable for later exclusion from scoring
+## Samples
+- [ ] Build isolated-meal samples in the existing sample format
+- [ ] Features use nothing after prediction time; adaptation meals stay identifiable so scoring can exclude them later
 
-## 5. Tests & verification
-- [ ] 5.1 Mini fixture: 2 fake participants, one header variant, one Intensity-only, one swapped CGM order
-- [ ] 5.2 Unit tests: checksum failure aborts, variant mapping, METs scaling, isolated-meal rule
-- [ ] 5.3 Full real run once locally; audit numbers checked by hand against source files
-- [ ] 5.4 Ruff clean, CI green, no raw data in git status
+## Tests
+- [ ] Mini fixture: header variant, Intensity-only participant, swapped CGM order
+- [ ] Tests for checksum failure, variant mapping, METs scaling, isolated-meal rule
+- [ ] One full real run; spot-check audit numbers against source files
+- [ ] Ruff clean, CI green, no raw data in git

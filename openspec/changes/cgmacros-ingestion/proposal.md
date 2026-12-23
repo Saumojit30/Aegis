@@ -1,92 +1,72 @@
-# OpenSpec Change Proposal: CGMacros Real-Data Ingestion
+# CGMacros Ingestion
 
-**Change Name:** `cgmacros-ingestion`
-**Status:** PROPOSED — awaiting approval
-**Date:** 2026-12-23
-**Capability:** `data-ingestion` (new), touches `data-pipeline`
+I'm bringing the real CGMacros dataset into Aegis. So far the pipeline has
+run on the small synthetic demo set in `data/demo/`, which was enough to
+build and test the architecture end to end. Now I want the same pipeline
+running on real patients, so the next steps — training, evaluation,
+personalisation — measure something real.
 
-## Why
-
-Aegis has never seen real patient data. `aegis/data/download.py` only logs
-the download command, and every number the project ever published came from
-54 synthetic demo meals (withdrawn Dec 2026). The model architecture cannot
-be judged — by us or by an interviewer — until it trains and evaluates on
-the real CGMacros cohort. This change is step 1 of the rebuild: get the real
-data in, verified and harmonised, with an honest audit of what is actually
-usable. No training, no metrics, no claims in this change.
-
-## What the real dataset looks like
+## The dataset
 
 CGMacros v1.0.0 (PhysioNet, DOI 10.13026/3z8q-x658, CC BY-NC-SA 4.0):
-45 participants (15 healthy / 16 prediabetes / 14 type 2 diabetes), ~10 days
-each, ~1,706 logged meals. Distribution is a single 657 MB zip
-(`CGMacros_dateshifted365.zip`) plus data dictionaries and `SHA256SUMS.txt`.
-Inside: one CSV per participant (one row per minute: Timestamp, Libre GL,
-Dexcom GL, HR, Calories (Activity), METs, Meal Type, Calories, Carbs,
-Protein, Fat, Fiber, Amount Consumed, Image path) and a cohort `bio.csv`.
+45 participants (15 healthy, 16 prediabetes, 14 type 2 diabetes), about
+10 days each, roughly 1,706 logged meals with macronutrients and photos.
+It ships as one 657 MB zip with a `SHA256SUMS.txt`, one CSV per participant
+(one row per minute: both CGMs, heart rate, activity, and meal columns
+filled on meal rows), plus a cohort `bio.csv` with demographics and labs.
 
-Known messiness the ingestion must handle (from the dataset paper and
-independent audits):
-- Per-person files come in multiple header variants; columns must be
-  selected by name, never by position. At least one file swaps Dexcom/Libre
-  column order.
-- Activity is `METs` (stored x10) for most participants, an ordinal
-  `Intensity` level (0-3) for ~11, and `Steps` for one.
-- Dexcom is 5-min sampling filled to 1-min; Libre is 15-min filled to 1-min.
-  Filled values are not independent measurements.
-- HR/activity missing for some participants; meal macros present only on
-  meal rows; some participant IDs in supplementary tables have no CGM folder.
-- Timestamps are date-shifted (privacy); only relative time is meaningful.
+Things I need to handle carefully in the real files:
 
-## Proposed changes
+- Header variants across participant files, including one with the two CGM
+  columns in swapped order — so I select columns by name, never by position.
+- Activity comes as METs (stored x10) for most participants, an ordinal
+  Intensity level for about 11, and Steps for one.
+- Dexcom samples every 5 minutes and Libre every 15, both filled to
+  1-minute rows. Filled minutes aren't independent measurements, and my
+  resampling/masking needs to respect that.
+- Timestamps are date-shifted for privacy, so only relative time matters.
+- Some supplementary tables list IDs with no CGM folder, and vice versa.
 
-1. **Real download** — `download_cgmacros()` actually fetches the zip and
-   `SHA256SUMS.txt` from PhysioNet (or S3), verifies the checksum before
-   extraction, and fails loudly on mismatch. Raw data stays in
-   `data/raw/` (gitignored); nothing raw is ever committed.
-2. **Layout discovery + harmonisation** — walk the extracted layout, map
-   each header variant onto one canonical schema (timestamp, dexcom_gl,
-   libre_gl, hr, activity_mets or activity_intensity, meal fields), normalise
-   METs x10, and emit one normalised CSV per participant plus a cleaned
-   `bio.csv` via the existing `parse_patient_profiles`.
-3. **Data audit report** — generated `reports/cgmacros_audit.md` (aggregate
-   statistics only, no per-participant rows): participants per group, rows
-   and completeness per signal, meal counts, macro distributions, and how
-   many meals survive the isolated-meal rule below. Every number computed
-   from the downloaded files in that run.
-4. **Isolated-meal sample builder (data only)** — extend sample building to
-   real meals: a meal is usable only if no other meal occurs within the
-   180-min forecast window, pre-meal CGM coverage and post-meal target
-   coverage meet stated thresholds, and macros are present. Output is a
-   samples file in the existing format so later changes train unchanged.
-5. **Tests** — a tiny synthetic fixture mimicking the real layout (including
-   a header variant and an Intensity-only participant) so CI tests ingestion
-   without the 657 MB download.
+## What I'm building in this change
 
-## Decisions needed from the user (recommendations given)
+1. **Download** — fetch the zip and checksums from PhysioNet, verify the
+   sha256 before extracting, and fail loudly on mismatch. Raw data lives in
+   `data/raw/` and stays out of git.
+2. **Harmonisation** — walk the extracted layout and map every header
+   variant onto one canonical schema, normalise METs, and write one clean
+   CSV per participant plus a cleaned patients table.
+3. **Audit** — I want to see what I actually have before training anything:
+   participants per group, completeness per signal, meal counts, macro
+   distributions, and how many meals are usable for forecasting. This goes
+   in `reports/cgmacros_audit.md` as aggregates only.
+4. **Meal samples** — a meal becomes a training/evaluation sample only if
+   it's isolated (no other meal inside the 180-minute forecast window),
+   CGM coverage before and after is good enough, and macros are present.
+   Output matches my existing sample format so the model code doesn't change.
+5. **Tests** — a tiny fixture that mimics the real layout, including a
+   header variant and an Intensity-only participant, so CI covers ingestion
+   without downloading 657 MB.
 
-- **Primary CGM:** Dexcom (5-min, closer to the 5-min forecast grid);
-  Libre kept as a secondary column, not averaged in. *Recommended.*
-- **Intensity-only participants:** map Intensity levels to approximate METs
-  with an explicit flag, rather than dropping 11 of 45 participants.
-  *Recommended, flagged in audit.*
-- **Amount Consumed:** if macros describe the full portion, scale by amount
-  consumed where present; audit reports how often it is present before we
-  commit. *Decide after audit numbers.*
+## Choices I'm making
 
-## Out of scope
+- **Dexcom as the primary CGM** — its 5-minute sampling matches my forecast
+  grid. Libre stays as a separate column; I won't average the two.
+- **Keeping Intensity-only participants** — dropping 11 of 45 people loses
+  too much of a small cohort. I'll flag them and map intensity approximately.
+- **Amount Consumed** — I'll check in the audit how often it's recorded
+  before deciding whether to scale macros by it.
 
-- Training, evaluation, conformal calibration, any performance number.
-- Meal photos / image models; microbiome and gut-health tables.
-- Dashboard wiring, API auth, deployment.
-- Committing any raw or per-participant processed data (licence + privacy).
+## Not in this change
 
-## Acceptance gate
+Training, evaluation, and any performance numbers come next, once I can see
+the audit. Meal photos, microbiome, and gut-health tables are out for now.
+No raw or per-participant data gets committed.
 
-- Checksum-verified download reproduced from a clean `data/raw/`.
-- Audit report generated from the real files; participant/group/meal counts
-  reconciled against the dataset paper (45 participants, ~1,706 meals) or
-  discrepancies explained in the report.
-- Isolated-meal count reported per glycaemic group — this number decides
-  whether the evaluation design in the next change is viable.
-- Fixture tests pass in CI; ruff clean. No metric claims anywhere.
+## How I'll know it's done
+
+- A clean download verifies against the published checksum.
+- The audit reconciles with the dataset paper (45 participants, ~1,706
+  meals), or explains any difference.
+- I know the isolated-meal count per glycaemic group — that number shapes
+  the evaluation design.
+- Fixture tests pass in CI and ruff is clean.
