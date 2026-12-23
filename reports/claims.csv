@@ -1,7 +1,7 @@
 claim,where_used,source,verified_by,date
+"Candidate S test MAE 0-120 is 24.26 mg/dL (patient-level mean, 6 held-out CGMacros patients); B1 27.87, B2 25.27","README.md, reports/ablations.md",reports/results_cgmacros.json,scripts/evaluate_cgmacros.py,2026-12-23
+"Nominal 90% conformal intervals cover 96.2% of test points at mean width 146.1 mg/dL, calibrated on disjoint patients","README.md, reports/uncertainty_coverage.md",reports/results_cgmacros.json,scripts/evaluate_cgmacros.py,2026-12-23
 "Aegis is a research prototype, not a medical device, diagnostic tool, or treatment recommender","README.md, docs/SLIDES.md, docs/DEMO_SCRIPT.md",README.md,manual audit,2026-12-23
 "Demo data in data/demo is fully synthetic (6 invented patients, 54 meals); no real patient data is committed","README.md, ATTRIBUTION.md",scripts/build_demo_data.py,manual audit,2026-12-23
-"Synthetic EHR records are flagged is_synthetic: true","README.md, ATTRIBUTION.md",aegis/data/ehr_synthetic.py,manual audit,2026-12-23
-"CGMacros (intended real dataset) has 45 participants: 15 healthy, 16 prediabetes, 14 type 2 diabetes","README.md, ATTRIBUTION.md",PhysioNet DOI 10.13026/3z8q-x658,manual audit,2026-12-23
+"CGMacros has 45 participants: 15 healthy, 16 prediabetes, 14 type 2 diabetes","README.md, ATTRIBUTION.md, reports/cgmacros_audit.md",PhysioNet DOI 10.13026/3z8q-x658,ingestion audit,2026-12-23
 "Dashboard trajectory is an illustrative fixed example, not live model inference","README.md",services/frontend/src/app/page.tsx,manual audit,2026-12-23
-"What-if modifiers are labelled model_driven or assumption_driven","README.md, docs/SLIDES.md",services/common/contracts.py,manual audit,2026-12-23

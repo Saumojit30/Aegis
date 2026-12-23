@@ -99,9 +99,7 @@ def filter_macro_outliers(
     return kept, report
 
 
-def make_stratified_split(
-    patient_groups: Dict[str, str], seed: int = SPLIT_SEED
-) -> Dict[str, Any]:
+def make_stratified_split(patient_groups: Dict[str, str], seed: int = SPLIT_SEED) -> Dict[str, Any]:
     """Stratified patient-level 27/6/6/6 split, deterministic given the seed."""
     rng = np.random.default_rng(seed)
     by_group: Dict[str, List[str]] = defaultdict(list)
@@ -144,9 +142,7 @@ def validate_splits(split_data: Dict[str, Any]) -> None:
             seen[pid] = name
     expected = set(split_data.get("patient_groups", {}))
     if expected and set(seen) != expected:
-        raise ValueError(
-            f"Split patients {sorted(seen)} != cohort {sorted(expected)}"
-        )
+        raise ValueError(f"Split patients {sorted(seen)} != cohort {sorted(expected)}")
     # Calibration/test disjointness is the conformal honesty guarantee;
     # check it explicitly even though the loop above implies it.
     overlap = set(splits["calibration"]) & set(splits["test"])
@@ -275,9 +271,7 @@ def summarise_rows(
         summary[metric] = {
             "mean_patient_level": round(mean, 3),
             "ci95": [round(low, 3), round(high, 3)],
-            "mean_meal_level": round(float(np.mean([r[metric] for r in rows])), 3)
-            if rows
-            else 0.0,
+            "mean_meal_level": round(float(np.mean([r[metric] for r in rows])), 3) if rows else 0.0,
         }
     zone_totals: Counter = Counter()
     for row in rows:
@@ -293,9 +287,7 @@ def summarise_rows(
         by_group[group] = {
             "n_meals": len(group_rows),
             "n_patients": len({r["patient_id"] for r in group_rows}),
-            "mae_0_120_meal_level": round(
-                float(np.mean([r["mae_0_120"] for r in group_rows])), 3
-            ),
+            "mae_0_120_meal_level": round(float(np.mean([r["mae_0_120"] for r in group_rows])), 3),
             "mae_120_180_meal_level": round(
                 float(np.mean([r["mae_120_180"] for r in group_rows])), 3
             ),

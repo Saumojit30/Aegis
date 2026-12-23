@@ -1,0 +1,1623 @@
+{
+  "provenance": {
+    "generated": "2026-12-23",
+    "git_commit_at_run": "3fb9b88",
+    "data_archive_sha256": "05c8b0e6f1a2757050aced55ce4bf6ab2ac9b30f2fd8ca193056812d9c621d4d",
+    "samples_file": "data/processed/samples_cgmacros.json",
+    "splits_file": "configs/cgmacros_splits.json",
+    "split_seed": 42,
+    "neural_seeds": [
+      42,
+      43,
+      44
+    ],
+    "command": "python scripts/evaluate_cgmacros.py",
+    "runtime_seconds": 613.4
+  },
+  "cohort": {
+    "n_patients": 45,
+    "splits": {
+      "train": {
+        "patients": [
+          "P001",
+          "P005",
+          "P006",
+          "P007",
+          "P009",
+          "P010",
+          "P011",
+          "P012",
+          "P013",
+          "P017",
+          "P018",
+          "P019",
+          "P020",
+          "P022",
+          "P026",
+          "P027",
+          "P028",
+          "P031",
+          "P032",
+          "P035",
+          "P038",
+          "P042",
+          "P043",
+          "P044",
+          "P046",
+          "P048",
+          "P049"
+        ],
+        "n_patients": 27,
+        "n_meals_after_outlier_filter": 728
+      },
+      "validation": {
+        "patients": [
+          "P004",
+          "P008",
+          "P015",
+          "P036",
+          "P039",
+          "P041"
+        ],
+        "n_patients": 6,
+        "n_meals_after_outlier_filter": 174
+      },
+      "calibration": {
+        "patients": [
+          "P002",
+          "P014",
+          "P016",
+          "P029",
+          "P030",
+          "P033"
+        ],
+        "n_patients": 6,
+        "n_meals_after_outlier_filter": 154
+      },
+      "test": {
+        "patients": [
+          "P003",
+          "P021",
+          "P023",
+          "P034",
+          "P045",
+          "P047"
+        ],
+        "n_patients": 6,
+        "n_meals_after_outlier_filter": 185
+      }
+    },
+    "scored_test_meals": 155,
+    "adaptation_meals_per_test_patient": 5
+  },
+  "macro_outliers": {
+    "bounds": {
+      "calories": [
+        0.0,
+        2500.0
+      ],
+      "carbs_g": [
+        0.0,
+        300.0
+      ],
+      "protein_g": [
+        0.0,
+        200.0
+      ],
+      "fat_g": [
+        0.0,
+        200.0
+      ],
+      "fiber_g": [
+        0.0,
+        100.0
+      ]
+    },
+    "excluded_total": 19,
+    "excluded_by_macro": {
+      "calories": 1,
+      "carbs_g": 1,
+      "fat_g": 1,
+      "fiber_g": 17
+    },
+    "excluded_by_group": {
+      "healthy": 7,
+      "prediabetes": 11,
+      "t2d": 1
+    },
+    "kept_total": 1241,
+    "excluded_by_split": {
+      "train": 8,
+      "validation": 1,
+      "calibration": 10,
+      "test": 0
+    }
+  },
+  "model_labels": {
+    "B0_persistence": "B0 persistence",
+    "B1_population_mean": "B1 population mean",
+    "B2_ridge": "B2 Ridge",
+    "B3_hist_gbdt": "B3 HistGradientBoosting",
+    "B4_patient_mean": "B4 patient mean (population fallback for unseen patients)",
+    "candidate_u": "Candidate U (unstructured head, 3-seed mean)",
+    "candidate_s": "Candidate S (dual-gamma head, 3-seed mean)",
+    "adapted_s_k5": "Adapted S (K=5 personalisation)"
+  },
+  "models": {
+    "B0_persistence": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 33.16,
+        "ci95": [
+          22.01,
+          42.081
+        ],
+        "mean_meal_level": 33.115
+      },
+      "mae_120_180": {
+        "mean_patient_level": 30.182,
+        "ci95": [
+          18.167,
+          41.306
+        ],
+        "mean_meal_level": 29.324
+      },
+      "mae_0_180": {
+        "mean_patient_level": 32.167,
+        "ci95": [
+          21.177,
+          41.383
+        ],
+        "mean_meal_level": 31.851
+      },
+      "peak_error": {
+        "mean_patient_level": 62.535,
+        "ci95": [
+          43.27,
+          77.338
+        ],
+        "mean_meal_level": 62.577
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 77.928,
+        "ci95": [
+          69.369,
+          85.848
+        ],
+        "mean_meal_level": 77.032
+      },
+      "clarke_zone_pct": {
+        "A": 60.6,
+        "B": 36.06,
+        "C": 0.0,
+        "D": 3.33,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 18.117,
+          "mae_120_180_meal_level": 16.418,
+          "peak_error_meal_level": 35.686
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 44.473,
+          "mae_120_180_meal_level": 35.416,
+          "peak_error_meal_level": 82.021
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 35.799,
+          "mae_120_180_meal_level": 35.929,
+          "peak_error_meal_level": 68.462
+        }
+      }
+    },
+    "B1_population_mean": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 27.866,
+        "ci95": [
+          22.863,
+          32.872
+        ],
+        "mean_meal_level": 27.695
+      },
+      "mae_120_180": {
+        "mean_patient_level": 29.51,
+        "ci95": [
+          21.286,
+          39.365
+        ],
+        "mean_meal_level": 28.302
+      },
+      "mae_0_180": {
+        "mean_patient_level": 28.414,
+        "ci95": [
+          22.438,
+          34.221
+        ],
+        "mean_meal_level": 27.898
+      },
+      "peak_error": {
+        "mean_patient_level": 39.659,
+        "ci95": [
+          25.879,
+          51.345
+        ],
+        "mean_meal_level": 39.644
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 39.721,
+        "ci95": [
+          34.024,
+          44.618
+        ],
+        "mean_meal_level": 38.968
+      },
+      "clarke_zone_pct": {
+        "A": 60.58,
+        "B": 38.04,
+        "C": 0.0,
+        "D": 1.38,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 20.781,
+          "mae_120_180_meal_level": 21.267,
+          "peak_error_meal_level": 19.689
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 33.537,
+          "mae_120_180_meal_level": 28.433,
+          "peak_error_meal_level": 55.417
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 28.226,
+          "mae_120_180_meal_level": 35.625,
+          "peak_error_meal_level": 42.444
+        }
+      }
+    },
+    "B2_ridge": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 25.267,
+        "ci95": [
+          18.954,
+          30.984
+        ],
+        "mean_meal_level": 24.989
+      },
+      "mae_120_180": {
+        "mean_patient_level": 27.493,
+        "ci95": [
+          19.162,
+          36.505
+        ],
+        "mean_meal_level": 26.436
+      },
+      "mae_0_180": {
+        "mean_patient_level": 26.01,
+        "ci95": [
+          19.338,
+          32.102
+        ],
+        "mean_meal_level": 25.472
+      },
+      "peak_error": {
+        "mean_patient_level": 34.344,
+        "ci95": [
+          23.845,
+          43.564
+        ],
+        "mean_meal_level": 34.217
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 41.655,
+        "ci95": [
+          36.598,
+          46.185
+        ],
+        "mean_meal_level": 41.065
+      },
+      "clarke_zone_pct": {
+        "A": 66.11,
+        "B": 31.51,
+        "C": 0.02,
+        "D": 2.37,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 18.495,
+          "mae_120_180_meal_level": 19.562,
+          "peak_error_meal_level": 21.335
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 31.491,
+          "mae_120_180_meal_level": 25.932,
+          "peak_error_meal_level": 46.128
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 24.302,
+          "mae_120_180_meal_level": 34.329,
+          "peak_error_meal_level": 34.009
+        }
+      }
+    },
+    "B3_hist_gbdt": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 24.122,
+        "ci95": [
+          17.313,
+          30.22
+        ],
+        "mean_meal_level": 24.418
+      },
+      "mae_120_180": {
+        "mean_patient_level": 28.005,
+        "ci95": [
+          18.449,
+          38.868
+        ],
+        "mean_meal_level": 27.044
+      },
+      "mae_0_180": {
+        "mean_patient_level": 25.416,
+        "ci95": [
+          18.035,
+          31.902
+        ],
+        "mean_meal_level": 25.293
+      },
+      "peak_error": {
+        "mean_patient_level": 30.927,
+        "ci95": [
+          18.754,
+          41.992
+        ],
+        "mean_meal_level": 31.464
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 43.311,
+        "ci95": [
+          38.953,
+          47.159
+        ],
+        "mean_meal_level": 43.71
+      },
+      "clarke_zone_pct": {
+        "A": 67.47,
+        "B": 30.42,
+        "C": 0.0,
+        "D": 2.12,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 14.913,
+          "mae_120_180_meal_level": 15.75,
+          "peak_error_meal_level": 14.895
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 33.276,
+          "mae_120_180_meal_level": 25.642,
+          "peak_error_meal_level": 47.764
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 24.184,
+          "mae_120_180_meal_level": 40.679,
+          "peak_error_meal_level": 30.054
+        }
+      }
+    },
+    "B4_patient_mean": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 28.287,
+        "ci95": [
+          22.32,
+          33.775
+        ],
+        "mean_meal_level": 27.971
+      },
+      "mae_120_180": {
+        "mean_patient_level": 29.909,
+        "ci95": [
+          21.739,
+          39.424
+        ],
+        "mean_meal_level": 28.763
+      },
+      "mae_0_180": {
+        "mean_patient_level": 28.827,
+        "ci95": [
+          22.303,
+          34.962
+        ],
+        "mean_meal_level": 28.234
+      },
+      "peak_error": {
+        "mean_patient_level": 40.77,
+        "ci95": [
+          25.444,
+          53.067
+        ],
+        "mean_meal_level": 40.613
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 45.344,
+        "ci95": [
+          38.648,
+          51.661
+        ],
+        "mean_meal_level": 44.774
+      },
+      "clarke_zone_pct": {
+        "A": 60.01,
+        "B": 37.93,
+        "C": 0.0,
+        "D": 2.06,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 20.397,
+          "mae_120_180_meal_level": 21.466,
+          "peak_error_meal_level": 19.231
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 33.354,
+          "mae_120_180_meal_level": 29.678,
+          "peak_error_meal_level": 55.406
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 29.738,
+          "mae_120_180_meal_level": 35.448,
+          "peak_error_meal_level": 46.074
+        }
+      }
+    },
+    "candidate_u": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 24.557,
+        "ci95": [
+          17.495,
+          30.415
+        ],
+        "mean_meal_level": 24.414
+      },
+      "mae_120_180": {
+        "mean_patient_level": 28.096,
+        "ci95": [
+          19.432,
+          36.782
+        ],
+        "mean_meal_level": 27.077
+      },
+      "mae_0_180": {
+        "mean_patient_level": 25.736,
+        "ci95": [
+          18.524,
+          32.136
+        ],
+        "mean_meal_level": 25.301
+      },
+      "peak_error": {
+        "mean_patient_level": 35.874,
+        "ci95": [
+          25.889,
+          43.773
+        ],
+        "mean_meal_level": 36.233
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 35.946,
+        "ci95": [
+          26.154,
+          44.801
+        ],
+        "mean_meal_level": 34.516
+      },
+      "clarke_zone_pct": {
+        "A": 67.86,
+        "B": 30.92,
+        "C": 0.36,
+        "D": 0.86,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 17.214,
+          "mae_120_180_meal_level": 18.842,
+          "peak_error_meal_level": 23.314
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 31.022,
+          "mae_120_180_meal_level": 29.701,
+          "peak_error_meal_level": 47.805
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 24.354,
+          "mae_120_180_meal_level": 32.765,
+          "peak_error_meal_level": 36.46
+        }
+      },
+      "per_seed_mae_0_120_meal_level": [
+        23.883,
+        24.643,
+        24.996
+      ],
+      "seed_spread_std": 0.464,
+      "training": [
+        {
+          "seed": 42,
+          "epochs_run": 50,
+          "best_val_loss": 299.792
+        },
+        {
+          "seed": 43,
+          "epochs_run": 49,
+          "best_val_loss": 303.0156
+        },
+        {
+          "seed": 44,
+          "epochs_run": 50,
+          "best_val_loss": 306.0327
+        }
+      ]
+    },
+    "candidate_s": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 24.26,
+        "ci95": [
+          16.935,
+          30.396
+        ],
+        "mean_meal_level": 24.252
+      },
+      "mae_120_180": {
+        "mean_patient_level": 26.352,
+        "ci95": [
+          19.035,
+          33.422
+        ],
+        "mean_meal_level": 25.605
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.957,
+        "ci95": [
+          17.561,
+          31.107
+        ],
+        "mean_meal_level": 24.702
+      },
+      "peak_error": {
+        "mean_patient_level": 37.112,
+        "ci95": [
+          22.358,
+          49.185
+        ],
+        "mean_meal_level": 37.333
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 35.9,
+        "ci95": [
+          29.66,
+          41.473
+        ],
+        "mean_meal_level": 35.161
+      },
+      "clarke_zone_pct": {
+        "A": 67.99,
+        "B": 30.18,
+        "C": 0.0,
+        "D": 1.83,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 15.692,
+          "mae_120_180_meal_level": 17.287,
+          "peak_error_meal_level": 18.922
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 32.677,
+          "mae_120_180_meal_level": 27.427,
+          "peak_error_meal_level": 55.075
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 23.517,
+          "mae_120_180_meal_level": 32.318,
+          "peak_error_meal_level": 36.196
+        }
+      },
+      "per_seed_mae_0_120_meal_level": [
+        24.804,
+        24.063,
+        24.315
+      ],
+      "seed_spread_std": 0.308,
+      "training": [
+        {
+          "seed": 42,
+          "epochs_run": 33,
+          "best_val_loss": 296.0179
+        },
+        {
+          "seed": 43,
+          "epochs_run": 35,
+          "best_val_loss": 291.2724
+        },
+        {
+          "seed": 44,
+          "epochs_run": 37,
+          "best_val_loss": 303.1932
+        }
+      ]
+    },
+    "adapted_s_k5": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 23.549,
+        "ci95": [
+          16.709,
+          29.258
+        ],
+        "mean_meal_level": 23.315
+      },
+      "mae_120_180": {
+        "mean_patient_level": 25.969,
+        "ci95": [
+          18.73,
+          33.255
+        ],
+        "mean_meal_level": 25.464
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.354,
+        "ci95": [
+          17.493,
+          30.324
+        ],
+        "mean_meal_level": 24.03
+      },
+      "peak_error": {
+        "mean_patient_level": 30.82,
+        "ci95": [
+          18.705,
+          42.862
+        ],
+        "mean_meal_level": 30.464
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 36.257,
+        "ci95": [
+          26.618,
+          45.535
+        ],
+        "mean_meal_level": 35.258
+      },
+      "clarke_zone_pct": {
+        "A": 69.37,
+        "B": 29.29,
+        "C": 0.0,
+        "D": 1.34,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 15.375,
+          "mae_120_180_meal_level": 16.876,
+          "peak_error_meal_level": 17.304
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 29.809,
+          "mae_120_180_meal_level": 29.189,
+          "peak_error_meal_level": 45.312
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 24.176,
+          "mae_120_180_meal_level": 30.243,
+          "peak_error_meal_level": 27.125
+        }
+      }
+    }
+  },
+  "personalisation_k_curve": {
+    "k0": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 24.923,
+        "ci95": [
+          17.559,
+          31.152
+        ],
+        "mean_meal_level": 24.907
+      },
+      "mae_120_180": {
+        "mean_patient_level": 25.675,
+        "ci95": [
+          17.872,
+          33.478
+        ],
+        "mean_meal_level": 25.035
+      },
+      "mae_0_180": {
+        "mean_patient_level": 25.172,
+        "ci95": [
+          17.714,
+          31.426
+        ],
+        "mean_meal_level": 24.949
+      },
+      "peak_error": {
+        "mean_patient_level": 39.074,
+        "ci95": [
+          24.146,
+          51.434
+        ],
+        "mean_meal_level": 39.179
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 36.715,
+        "ci95": [
+          31.096,
+          41.285
+        ],
+        "mean_meal_level": 36.032
+      },
+      "clarke_zone_pct": {
+        "A": 67.99,
+        "B": 29.93,
+        "C": 0.0,
+        "D": 2.08,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 15.489,
+          "mae_120_180_meal_level": 15.324,
+          "peak_error_meal_level": 20.752
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 33.285,
+          "mae_120_180_meal_level": 27.661,
+          "peak_error_meal_level": 57.118
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 25.139,
+          "mae_120_180_meal_level": 32.289,
+          "peak_error_meal_level": 37.828
+        }
+      }
+    },
+    "k1": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 25.637,
+        "ci95": [
+          18.772,
+          31.612
+        ],
+        "mean_meal_level": 25.37
+      },
+      "mae_120_180": {
+        "mean_patient_level": 27.031,
+        "ci95": [
+          20.782,
+          33.808
+        ],
+        "mean_meal_level": 26.332
+      },
+      "mae_0_180": {
+        "mean_patient_level": 26.099,
+        "ci95": [
+          19.7,
+          31.998
+        ],
+        "mean_meal_level": 25.689
+      },
+      "peak_error": {
+        "mean_patient_level": 33.929,
+        "ci95": [
+          20.6,
+          46.22
+        ],
+        "mean_meal_level": 33.997
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 42.608,
+        "ci95": [
+          33.239,
+          51.17
+        ],
+        "mean_meal_level": 41.226
+      },
+      "clarke_zone_pct": {
+        "A": 65.8,
+        "B": 32.34,
+        "C": 0.0,
+        "D": 1.86,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 17.095,
+          "mae_120_180_meal_level": 19.242,
+          "peak_error_meal_level": 19.209
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 31.464,
+          "mae_120_180_meal_level": 26.845,
+          "peak_error_meal_level": 51.981
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 27.052,
+          "mae_120_180_meal_level": 33.267,
+          "peak_error_meal_level": 28.729
+        }
+      }
+    },
+    "k3": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 24.605,
+        "ci95": [
+          17.44,
+          31.019
+        ],
+        "mean_meal_level": 24.228
+      },
+      "mae_120_180": {
+        "mean_patient_level": 25.751,
+        "ci95": [
+          18.961,
+          33.069
+        ],
+        "mean_meal_level": 25.098
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.986,
+        "ci95": [
+          18.218,
+          31.261
+        ],
+        "mean_meal_level": 24.517
+      },
+      "peak_error": {
+        "mean_patient_level": 31.963,
+        "ci95": [
+          19.047,
+          44.884
+        ],
+        "mean_meal_level": 31.268
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 38.733,
+        "ci95": [
+          27.527,
+          48.447
+        ],
+        "mean_meal_level": 37.226
+      },
+      "clarke_zone_pct": {
+        "A": 68.76,
+        "B": 29.52,
+        "C": 0.0,
+        "D": 1.72,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 16.112,
+          "mae_120_180_meal_level": 17.968,
+          "peak_error_meal_level": 17.87
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 31.107,
+          "mae_120_180_meal_level": 27.698,
+          "peak_error_meal_level": 45.842
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 24.828,
+          "mae_120_180_meal_level": 29.64,
+          "peak_error_meal_level": 28.502
+        }
+      }
+    },
+    "k5": {
+      "n_meals": 155,
+      "mae_0_120": {
+        "mean_patient_level": 23.549,
+        "ci95": [
+          16.709,
+          29.258
+        ],
+        "mean_meal_level": 23.315
+      },
+      "mae_120_180": {
+        "mean_patient_level": 25.969,
+        "ci95": [
+          18.73,
+          33.255
+        ],
+        "mean_meal_level": 25.464
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.354,
+        "ci95": [
+          17.493,
+          30.324
+        ],
+        "mean_meal_level": 24.03
+      },
+      "peak_error": {
+        "mean_patient_level": 30.82,
+        "ci95": [
+          18.705,
+          42.862
+        ],
+        "mean_meal_level": 30.464
+      },
+      "time_to_peak_error": {
+        "mean_patient_level": 36.257,
+        "ci95": [
+          26.618,
+          45.535
+        ],
+        "mean_meal_level": 35.258
+      },
+      "clarke_zone_pct": {
+        "A": 69.37,
+        "B": 29.29,
+        "C": 0.0,
+        "D": 1.34,
+        "E": 0.0
+      },
+      "n_patients": 6,
+      "by_group": {
+        "healthy": {
+          "n_meals": 51,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 15.375,
+          "mae_120_180_meal_level": 16.876,
+          "peak_error_meal_level": 17.304
+        },
+        "prediabetes": {
+          "n_meals": 56,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 29.809,
+          "mae_120_180_meal_level": 29.189,
+          "peak_error_meal_level": 45.312
+        },
+        "t2d": {
+          "n_meals": 48,
+          "n_patients": 2,
+          "mae_0_120_meal_level": 24.176,
+          "mae_120_180_meal_level": 30.243,
+          "peak_error_meal_level": 27.125
+        }
+      }
+    }
+  },
+  "paired_differences": {
+    "candidate_s_minus_b1": {
+      "metric": "mae_0_120",
+      "mean_difference": -3.605,
+      "ci95": [
+        -6.39,
+        -1.19
+      ],
+      "n_patients": 6,
+      "per_patient_difference": {
+        "P003": -6.298,
+        "P021": -0.872,
+        "P023": 0.549,
+        "P034": -9.144,
+        "P045": -3.037,
+        "P047": -2.83
+      }
+    },
+    "candidate_s_minus_b2": {
+      "metric": "mae_0_120",
+      "mean_difference": -1.007,
+      "ci95": [
+        -2.693,
+        0.981
+      ],
+      "n_patients": 6,
+      "per_patient_difference": {
+        "P003": -1.599,
+        "P021": -2.502,
+        "P023": 3.75,
+        "P034": -3.093,
+        "P045": -2.775,
+        "P047": 0.177
+      }
+    },
+    "adapted_k5_minus_candidate_s": {
+      "metric": "mae_0_120",
+      "mean_difference": -0.712,
+      "ci95": [
+        -2.556,
+        0.694
+      ],
+      "n_patients": 6,
+      "per_patient_difference": {
+        "P003": 1.852,
+        "P021": -0.438,
+        "P023": -4.706,
+        "P034": -0.2,
+        "P045": -0.028,
+        "P047": -0.751
+      }
+    },
+    "adapted_k5_minus_adapted_k0": {
+      "metric": "mae_0_120",
+      "mean_difference": -1.374,
+      "ci95": [
+        -2.934,
+        -0.385
+      ],
+      "n_patients": 6,
+      "per_patient_difference": {
+        "P003": -1.166,
+        "P021": -0.275,
+        "P023": -4.999,
+        "P034": 0.041,
+        "P045": -1.122,
+        "P047": -0.722
+      }
+    }
+  },
+  "success_criterion": {
+    "criterion": "Candidate S test MAE 0-120 (patient-level mean) below B1 and B2",
+    "candidate_s_mae_0_120": 24.26,
+    "b1_mae_0_120": 27.866,
+    "b2_mae_0_120": 25.267,
+    "beats_b1": true,
+    "beats_b2": true,
+    "met": true
+  },
+  "conformal": {
+    "model": "candidate_s",
+    "nominal_90": {
+      "coverage_0_180": 0.9622,
+      "coverage_0_120": 0.9524,
+      "coverage_120_180": 0.9817,
+      "mean_width_mg_dl": 146.139,
+      "n_meals": 155
+    },
+    "nominal_80": {
+      "coverage_0_180": 0.9005,
+      "coverage_0_120": 0.8728,
+      "coverage_120_180": 0.9559,
+      "mean_width_mg_dl": 110.806,
+      "n_meals": 155
+    },
+    "quantiles_90_half_width_mg_dl": [
+      7.279,
+      15.193,
+      24.178,
+      34.472,
+      46.593,
+      53.29,
+      56.695,
+      62.671,
+      68.269,
+      71.564,
+      74.644,
+      79.157,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      84.501,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215,
+      85.215
+    ],
+    "quantiles_80_half_width_mg_dl": [
+      5.303,
+      10.096,
+      16.607,
+      23.722,
+      30.257,
+      39.139,
+      42.721,
+      44.287,
+      46.458,
+      48.314,
+      53.376,
+      55.79,
+      58.651,
+      58.651,
+      64.39,
+      64.39,
+      64.415,
+      65.594,
+      66.041,
+      66.041,
+      66.041,
+      66.041,
+      66.222,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08,
+      67.08
+    ],
+    "n_calibration_meals": 154,
+    "n_calibration_patients": 6
+  },
+  "degradation": {
+    "D0": {
+      "mae_0_120": {
+        "mean_patient_level": 24.26,
+        "ci95": [
+          16.935,
+          30.396
+        ],
+        "mean_meal_level": 24.252
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.957,
+        "ci95": [
+          17.561,
+          31.107
+        ],
+        "mean_meal_level": 24.702
+      },
+      "peak_error": {
+        "mean_patient_level": 37.112,
+        "ci95": [
+          22.358,
+          49.185
+        ],
+        "mean_meal_level": 37.333
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9622,
+        "coverage_0_120": 0.9524,
+        "coverage_120_180": 0.9817,
+        "mean_width_mg_dl": 146.139,
+        "n_meals": 155
+      }
+    },
+    "D1_15m": {
+      "mae_0_120": {
+        "mean_patient_level": 24.102,
+        "ci95": [
+          16.961,
+          30.109
+        ],
+        "mean_meal_level": 24.129
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.673,
+        "ci95": [
+          17.447,
+          30.709
+        ],
+        "mean_meal_level": 24.445
+      },
+      "peak_error": {
+        "mean_patient_level": 37.085,
+        "ci95": [
+          22.428,
+          48.972
+        ],
+        "mean_meal_level": 37.413
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9663,
+        "coverage_0_120": 0.957,
+        "coverage_120_180": 0.9849,
+        "mean_width_mg_dl": 149.17,
+        "n_meals": 155
+      }
+    },
+    "D1_30m": {
+      "mae_0_120": {
+        "mean_patient_level": 24.048,
+        "ci95": [
+          17.191,
+          29.733
+        ],
+        "mean_meal_level": 24.086
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.705,
+        "ci95": [
+          17.725,
+          30.682
+        ],
+        "mean_meal_level": 24.49
+      },
+      "peak_error": {
+        "mean_patient_level": 36.495,
+        "ci95": [
+          22.422,
+          48.045
+        ],
+        "mean_meal_level": 36.851
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9697,
+        "coverage_0_120": 0.9618,
+        "coverage_120_180": 0.9855,
+        "mean_width_mg_dl": 151.96,
+        "n_meals": 155
+      }
+    },
+    "D1_60m": {
+      "mae_0_120": {
+        "mean_patient_level": 26.46,
+        "ci95": [
+          20.076,
+          31.824
+        ],
+        "mean_meal_level": 26.414
+      },
+      "mae_0_180": {
+        "mean_patient_level": 27.987,
+        "ci95": [
+          21.527,
+          33.715
+        ],
+        "mean_meal_level": 27.662
+      },
+      "peak_error": {
+        "mean_patient_level": 36.727,
+        "ci95": [
+          25.149,
+          46.704
+        ],
+        "mean_meal_level": 37.184
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9581,
+        "coverage_0_120": 0.9487,
+        "coverage_120_180": 0.9769,
+        "mean_width_mg_dl": 157.328,
+        "n_meals": 155
+      }
+    },
+    "D2_20": {
+      "mae_0_120": {
+        "mean_patient_level": 24.237,
+        "ci95": [
+          16.864,
+          30.399
+        ],
+        "mean_meal_level": 24.246
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.808,
+        "ci95": [
+          17.404,
+          31.014
+        ],
+        "mean_meal_level": 24.57
+      },
+      "peak_error": {
+        "mean_patient_level": 37.197,
+        "ci95": [
+          22.368,
+          49.345
+        ],
+        "mean_meal_level": 37.483
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9659,
+        "coverage_0_120": 0.9573,
+        "coverage_120_180": 0.9833,
+        "mean_width_mg_dl": 148.914,
+        "n_meals": 155
+      }
+    },
+    "D2_50": {
+      "mae_0_120": {
+        "mean_patient_level": 24.103,
+        "ci95": [
+          16.826,
+          30.168
+        ],
+        "mean_meal_level": 24.128
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.61,
+        "ci95": [
+          17.344,
+          30.69
+        ],
+        "mean_meal_level": 24.394
+      },
+      "peak_error": {
+        "mean_patient_level": 36.962,
+        "ci95": [
+          22.591,
+          48.833
+        ],
+        "mean_meal_level": 37.314
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9642,
+        "coverage_0_120": 0.954,
+        "coverage_120_180": 0.9844,
+        "mean_width_mg_dl": 147.645,
+        "n_meals": 155
+      }
+    },
+    "D3": {
+      "mae_0_120": {
+        "mean_patient_level": 25.156,
+        "ci95": [
+          17.471,
+          31.826
+        ],
+        "mean_meal_level": 25.125
+      },
+      "mae_0_180": {
+        "mean_patient_level": 25.286,
+        "ci95": [
+          17.243,
+          32.298
+        ],
+        "mean_meal_level": 24.984
+      },
+      "peak_error": {
+        "mean_patient_level": 42.434,
+        "ci95": [
+          26.414,
+          55.707
+        ],
+        "mean_meal_level": 42.538
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.96,
+        "coverage_0_120": 0.9497,
+        "coverage_120_180": 0.9806,
+        "mean_width_mg_dl": 156.242,
+        "n_meals": 155
+      }
+    },
+    "D4": {
+      "mae_0_120": {
+        "mean_patient_level": 26.46,
+        "ci95": [
+          20.076,
+          31.824
+        ],
+        "mean_meal_level": 26.414
+      },
+      "mae_0_180": {
+        "mean_patient_level": 27.987,
+        "ci95": [
+          21.527,
+          33.715
+        ],
+        "mean_meal_level": 27.662
+      },
+      "peak_error": {
+        "mean_patient_level": 36.727,
+        "ci95": [
+          25.149,
+          46.704
+        ],
+        "mean_meal_level": 37.184
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9581,
+        "coverage_0_120": 0.9487,
+        "coverage_120_180": 0.9769,
+        "mean_width_mg_dl": 157.328,
+        "n_meals": 155
+      }
+    },
+    "D5": {
+      "mae_0_120": {
+        "mean_patient_level": 25.769,
+        "ci95": [
+          18.742,
+          32.026
+        ],
+        "mean_meal_level": 25.375
+      },
+      "mae_0_180": {
+        "mean_patient_level": 26.524,
+        "ci95": [
+          19.329,
+          33.23
+        ],
+        "mean_meal_level": 25.903
+      },
+      "peak_error": {
+        "mean_patient_level": 36.222,
+        "ci95": [
+          21.174,
+          48.882
+        ],
+        "mean_meal_level": 35.863
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.964,
+        "coverage_0_120": 0.9567,
+        "coverage_120_180": 0.9785,
+        "mean_width_mg_dl": 151.953,
+        "n_meals": 155
+      }
+    },
+    "D6": {
+      "mae_0_120": {
+        "mean_patient_level": 24.923,
+        "ci95": [
+          17.559,
+          31.152
+        ],
+        "mean_meal_level": 24.907
+      },
+      "mae_0_180": {
+        "mean_patient_level": 25.172,
+        "ci95": [
+          17.714,
+          31.426
+        ],
+        "mean_meal_level": 24.949
+      },
+      "peak_error": {
+        "mean_patient_level": 39.074,
+        "ci95": [
+          24.146,
+          51.434
+        ],
+        "mean_meal_level": 39.179
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9681,
+        "coverage_0_120": 0.9608,
+        "coverage_120_180": 0.9828,
+        "mean_width_mg_dl": 155.807,
+        "n_meals": 155
+      }
+    },
+    "D7": {
+      "mae_0_120": {
+        "mean_patient_level": 24.26,
+        "ci95": [
+          16.935,
+          30.396
+        ],
+        "mean_meal_level": 24.252
+      },
+      "mae_0_180": {
+        "mean_patient_level": 24.957,
+        "ci95": [
+          17.561,
+          31.107
+        ],
+        "mean_meal_level": 24.702
+      },
+      "peak_error": {
+        "mean_patient_level": 37.112,
+        "ci95": [
+          22.358,
+          49.185
+        ],
+        "mean_meal_level": 37.333
+      },
+      "conformal_90": {
+        "coverage_0_180": 0.9622,
+        "coverage_0_120": 0.9524,
+        "coverage_120_180": 0.9817,
+        "mean_width_mg_dl": 146.139,
+        "n_meals": 155
+      }
+    }
+  }
+}
