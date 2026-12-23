@@ -43,13 +43,13 @@ flowchart LR
 | Insulin pharmacokinetics (bolus/basal, IOB) | Assumption-driven simulation only; **no insulin data in training, not validated** |
 | FastAPI backend + inference service, typed contracts, replay over WebSocket, SQLite/Postgres models | Implemented (`services/`); no authentication yet — do not expose publicly with real data |
 | Dashboard (Next.js + static page) | **Illustrative demo UI**: the displayed trajectory is a fixed example curve and what-if is computed in the browser; it is not yet wired to live model inference |
-| Tests | 95 test functions across 17 modules; CI runs ruff + pytest on Python 3.11/3.12 |
+| Tests | 101 test functions across 18 modules; CI runs ruff + pytest on Python 3.11/3.12 |
 | Real-data training/evaluation | **Not done yet** — see roadmap |
 
 ## Data
 
 - **Demo data (`data/demo/`) is fully synthetic.** `scripts/build_demo_data.py` invents 6 patients (2 healthy, 2 prediabetes, 2 type 2 diabetes), 3 fixed meals per day for 3 days (54 meals), and generates glucose responses from a gamma curve. It exists so the pipeline, API, and tests run offline. Any metric computed on it measures recovery of the generator, not clinical performance.
-- **Intended real dataset: CGMacros** (PhysioNet, DOI [10.13026/3z8q-x658](https://doi.org/10.13026/3z8q-x658)) — 45 participants (15 healthy, 16 prediabetes, 14 type 2 diabetes) over ~10 days with dual CGM, activity, and logged meal macronutrients, under CC BY-NC-SA 4.0. The download helper (`aegis/data/download.py`) currently only prints the download command; it does not fetch data yet, and no CGMacros records are committed to this repo.
+- **Intended real dataset: CGMacros** (PhysioNet, DOI [10.13026/3z8q-x658](https://doi.org/10.13026/3z8q-x658)) — 45 participants (15 healthy, 16 prediabetes, 14 type 2 diabetes) over ~10 days with dual CGM, activity, and logged meal macronutrients, under CC BY-NC-SA 4.0. I've now ingested it locally: `scripts/ingest_cgmacros.py` downloads the archive, verifies it against the published SHA256SUMS, harmonises the released file layout, and builds isolated-meal samples (1,260 at 80% Dexcom coverage) under `data/processed/`. The audit in [reports/cgmacros_audit.md](reports/cgmacros_audit.md) reconciles the cohort and meal counts against the dataset paper. No CGMacros records are committed to this repo; training and evaluation on this data are the next step.
 - **Synthetic EHR layer** (`aegis/data/ehr_synthetic.py`) generates deterministic, explicitly flagged (`is_synthetic: true`) clinical records to exercise the multimodal plumbing. It is not patient data.
 - **Meal presets** in the backend are source-labelled (IFCT 2017 / USDA) example values that have not been independently re-verified against those tables.
 
@@ -148,7 +148,7 @@ openspec/         Spec-driven change proposals and archived changes
 
 ## Roadmap
 
-1. Real CGMacros ingestion (working download + checksums, loader for the released file layout).
+1. ~~Real CGMacros ingestion~~ Done Dec 2026 — see the audit report.
 2. Honest evaluation per the protocol above; publish whatever the numbers are, including if a baseline wins.
 3. Wire the dashboard to live inference; remove the duplicate static UI; label every displayed curve with its source.
 4. Auth, rate limits, and a measured latency benchmark before any deployment claim.

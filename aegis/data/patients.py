@@ -20,25 +20,34 @@ def parse_patient_profiles(bio_csv_path: Path | str) -> pd.DataFrame:
         raise FileNotFoundError(f"bio.csv not found at: {p}")
 
     df = pd.read_csv(p)
+    df.columns = [str(c).strip() for c in df.columns]
 
     # Standardize column mappings
-    pid_col = "Participant ID" if "Participant ID" in df.columns else "patient_id"
+    pid_col = next(c for c in ["Participant ID", "subject", "patient_id"] if c in df.columns)
     group_col = "Group" if "Group" in df.columns else "group"
     age_col = "Age" if "Age" in df.columns else "age"
     gender_col = "Gender" if "Gender" in df.columns else "sex"
     bmi_col = "BMI" if "BMI" in df.columns else "bmi"
-    weight_col = "Body weight (pounds)" if "Body weight (pounds)" in df.columns else "weight_lbs"
-    height_col = "Height (inches)" if "Height (inches)" in df.columns else "height_in"
-    a1c_col = "A1c" if "A1c" in df.columns else "hba1c"
-    fasting_g_col = "Fasting glucose" if "Fasting glucose" in df.columns else "fasting_glucose"
+    weight_col = next(
+        c for c in ["Body weight (pounds)", "Body weight", "weight_lbs"] if c in df.columns
+    )
+    height_col = next(c for c in ["Height (inches)", "Height", "height_in"] if c in df.columns)
+    a1c_col = next(c for c in ["A1c", "A1c PDL (Lab)", "hba1c"] if c in df.columns)
+    fasting_g_col = next(
+        c
+        for c in ["Fasting glucose", "Fasting GLU - PDL (Lab)", "fasting_glucose"]
+        if c in df.columns
+    )
     insulin_col = "Insulin" if "Insulin" in df.columns else "fasting_insulin"
     tg_col = "Triglycerides" if "Triglycerides" in df.columns else "triglycerides"
     hdl_col = "HDL" if "HDL" in df.columns else "hdl"
-    ldl_col = "LDL" if "LDL" in df.columns else "ldl"
+    ldl_col = next(c for c in ["LDL", "LDL (Cal)", "ldl"] if c in df.columns)
 
     clean_patients = []
     for _, row in df.iterrows():
-        pid = str(row[pid_col]).strip()
+        raw_pid = str(row[pid_col]).strip()
+        # The real release numbers subjects 1..49; I use P001-style ids everywhere.
+        pid = f"P{int(float(raw_pid)):03d}" if raw_pid.replace(".", "").isdigit() else raw_pid
         weight_lbs = float(row[weight_col]) if pd.notna(row[weight_col]) else None
         height_in = float(row[height_col]) if pd.notna(row[height_col]) else None
 

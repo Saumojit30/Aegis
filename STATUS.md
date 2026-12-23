@@ -4,9 +4,10 @@ Last updated: 2026-12-23
 
 ## Current state
 
-Research prototype. The architecture and code are built; **real-data
-validation has not been done**. Everything currently runs on the synthetic
-demo dataset in `data/demo/` (6 invented patients, 54 meals).
+Research prototype. The architecture and code are built, and the real
+CGMacros data is ingested locally; **training and evaluation on it have
+not been done yet**. The demo still runs on the synthetic dataset in
+`data/demo/` (6 invented patients, 54 meals).
 
 ## Done
 
@@ -19,12 +20,15 @@ demo dataset in `data/demo/` (6 invented patients, 54 meals).
 - Serving: FastAPI backend + inference service, typed contracts, replay,
   SQLite/Postgres models, Dockerfiles and compose file.
 - Dashboard UI (illustrative; not yet wired to live inference).
-- 95 test functions; CI runs ruff + pytest on Python 3.11/3.12.
+- CGMacros ingestion: checksum-verified download, harmonisation across
+  9 header variants, audit in `reports/cgmacros_audit.md` (45 participants
+  15/16/14 by group, 1,706 meals, 1,260 isolated-meal samples at 80%
+  Dexcom coverage). Raw/processed data gitignored.
+- 101 test functions; CI runs ruff + pytest on Python 3.11/3.12.
 
 ## Not done / known gaps
 
-- CGMacros ingestion: download helper only prints the command; no real
-  data has been loaded, trained on, or evaluated against.
+- No model has been trained or evaluated on the real CGMacros data yet.
 - No validated performance, coverage, or latency numbers. Earlier figures
   were withdrawn in Dec 2026 (synthetic-demo metrics, hardcoded report
   rows, in-sample conformal coverage). See README "Evaluation status".
@@ -34,9 +38,7 @@ demo dataset in `data/demo/` (6 invented patients, 54 meals).
 
 ## Next
 
-1. Real CGMacros ingestion with checksums and a loader for the released
-   file layout.
-2. Patient-level train/validate/calibrate/test evaluation per the README
+1. Patient-level train/validate/calibrate/test evaluation per the README
    protocol; publish results whatever they are.
-3. Wire dashboard to live inference; remove duplicate static UI.
-4. Auth, rate limits, measured latency before any deployment claim.
+2. Wire dashboard to live inference; remove duplicate static UI.
+3. Auth, rate limits, measured latency before any deployment claim.
