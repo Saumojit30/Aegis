@@ -35,8 +35,8 @@ flowchart LR
 
 | Component | State |
 |---|---|
-| Feature pipeline (5-min grid, missingness masks, meal/static/anchor features) | Implemented; exercised on synthetic demo data |
-| Candidate S structured forecaster + Candidate U unstructured baseline | Implemented in PyTorch (`aegis/models/`) |
+| Feature pipeline (5-min grid, missingness masks, meal/static/anchor features) | Implemented; exercised on the synthetic demo data and on real CGMacros meals |
+| Candidate S structured forecaster + Candidate U unstructured baseline | Implemented in PyTorch (`aegis/models/`); the dashboard serves the 3-seed Candidate S ensemble trained on the CGMacros train split |
 | Baselines B0–B4 (persistence, population mean, Ridge, HistGBDT, patient mean) | Implemented (`aegis/models/baselines.py`) |
 | Few-shot personalisation (PCA basis, Ridge, similarity prior) | Implemented (`aegis/personalisation/`) |
 | Conformal interval machinery + degradation scenarios D0–D7 | Implemented (`aegis/uncertainty/`, `aegis/degradation/`); calibrated on disjoint CGMacros patients, coverage reported with width |
@@ -49,7 +49,7 @@ flowchart LR
 ## Data
 
 - **Demo data (`data/demo/`) is fully synthetic.** `scripts/build_demo_data.py` invents 6 patients (2 healthy, 2 prediabetes, 2 type 2 diabetes), 3 fixed meals per day for 3 days (54 meals), and generates glucose responses from a gamma curve. It exists so the pipeline, API, and tests run offline. Any metric computed on it measures recovery of the generator, not clinical performance.
-- **Intended real dataset: CGMacros** (PhysioNet, DOI [10.13026/3z8q-x658](https://doi.org/10.13026/3z8q-x658)) — 45 participants (15 healthy, 16 prediabetes, 14 type 2 diabetes) over ~10 days with dual CGM, activity, and logged meal macronutrients, under CC BY-NC-SA 4.0. I've now ingested it locally: `scripts/ingest_cgmacros.py` downloads the archive, verifies it against the published SHA256SUMS, harmonises the released file layout, and builds isolated-meal samples (1,260 at 80% Dexcom coverage) under `data/processed/`. The audit in [reports/cgmacros_audit.md](reports/cgmacros_audit.md) reconciles the cohort and meal counts against the dataset paper. No CGMacros records are committed to this repo. `scripts/evaluate_cgmacros.py` trains and evaluates on the ingested samples in one run and writes `reports/results_cgmacros.json`.
+- **Real dataset: CGMacros** (PhysioNet, DOI [10.13026/3z8q-x658](https://doi.org/10.13026/3z8q-x658)) — 45 participants (15 healthy, 16 prediabetes, 14 type 2 diabetes) over ~10 days with dual CGM, activity, and logged meal macronutrients, under CC BY-NC-SA 4.0. I ingest and evaluate on it locally: `scripts/ingest_cgmacros.py` downloads the archive, verifies it against the published SHA256SUMS, harmonises the released file layout, and builds isolated-meal samples (1,260 at 80% Dexcom coverage) under `data/processed/`. The audit in [reports/cgmacros_audit.md](reports/cgmacros_audit.md) reconciles the cohort and meal counts against the dataset paper. No CGMacros records are committed to this repo. `scripts/evaluate_cgmacros.py` trains and evaluates on the ingested samples in one run and writes `reports/results_cgmacros.json`.
 - **Synthetic EHR layer** (`aegis/data/ehr_synthetic.py`) generates deterministic, explicitly flagged (`is_synthetic: true`) clinical records to exercise the multimodal plumbing. It is not patient data.
 - **Meal presets** in the backend are source-labelled (IFCT 2017 / USDA) example values that have not been independently re-verified against those tables.
 
@@ -57,7 +57,7 @@ See [ATTRIBUTION.md](ATTRIBUTION.md) for provenance and licensing.
 
 ## Evaluation status
 
-I'm evaluating on real CGMacros patients now, with the split fixed before training: train/validate/calibrate/test **by patient**, stratified by glycaemic group (`configs/cgmacros_splits.json`), calibration patients disjoint from test patients, isolated meals only, adaptation meals excluded from personalisation scoring, and every baseline computed in the same run. Earlier synthetic-demo metrics were withdrawn in Dec 2026; the numbers below are the first ones from real held-out patients, generated from `reports/results_cgmacros.json` so the README can't drift from the run.
+I evaluate on real CGMacros patients, with the split fixed before training: train/validate/calibrate/test **by patient**, stratified by glycaemic group (`configs/cgmacros_splits.json`), calibration patients disjoint from test patients, isolated meals only, adaptation meals excluded from personalisation scoring, and every baseline computed in the same run. Earlier synthetic-demo metrics were withdrawn in Dec 2026; the numbers below are the first ones from real held-out patients, generated from `reports/results_cgmacros.json` so the README can't drift from the run.
 
 Reading them honestly: Candidate S beats the population-mean and Ridge baselines on point estimate, and the paired interval against B1 excludes zero while the one against B2 doesn't. HistGradientBoosting (B3) is right there with S, and the structured head's edge over the unstructured Candidate U is small at this sample size. Personalisation helps on point estimate with an interval that includes zero. The conformal bands over-cover at nominal 90% and are wide, which tells me the calibration patients were harder to predict than the test patients — useful to know, not a selling point.
 
@@ -143,8 +143,9 @@ aegis/            Core library: data, features, models, personalisation,
                   uncertainty, degradation, evaluation, training
 services/         FastAPI backend, inference service, shared contracts,
                   Next.js dashboard wired to the live API
-scripts/          Demo data generation, pipeline, demo runner, model audit CLI
-configs/          YAML configuration and the current uncertainty table
+scripts/          Demo data generation, pipeline, CGMacros ingestion,
+                  evaluation, bundle export, demo runner, model audit CLI
+configs/          YAML configuration, CGMacros patient splits, uncertainty table
 data/demo/        Synthetic demo fixtures (not patient data)
 artifacts/bundle/ Committed model bundle trained on the synthetic demo data
                   (the CGMacros serving bundle is exported locally, gitignored)
